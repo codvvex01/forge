@@ -405,8 +405,83 @@ export function editProgram(source,finish){
   render()
 }
 
+// The stored order may predate pinning (including restored backups).
+// Sort a copy so opening the list never writes to the user's data.
+function programList(){
+  const rank=p=>p.archived?2:p.id===state.activeId?0:1
+  return [...state.programs].sort((a,b)=>rank(a)-rank(b))
+}
+
+function pinProgram(root,card){
+  const pane=document.getElementById('app')
+  const previous=root.querySelector('.panel .success')?.closest('.panel')
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:465*state.settings.motion
+  // Capture viewport positions, including any scroll and unfinished movement.
+  const rows=duration && card.animate?[...root.children].filter(el=>!el.hidden):[]
+  const first=rows.map(el=>el.getBoundingClientRect())
+  for(const a of root.getAnimations?.({subtree:true})||[])if(a.id==='program-pin')a.cancel()
+  function mark(el,active){
+    const label=el.querySelector('.small')
+    label.className='small '+(active?'success':'muted')
+    label.firstElementChild.textContent=active?'Активная':'Программа'
+    el.querySelector(':scope > .btn').hidden=active
+  }
+  if(previous)mark(previous,false)
+  mark(card,true)
+  root.insertBefore(card,root.querySelector('.panel'))
+  pane.scrollTop=0
+  if(!rows.length)return
+  const last=rows.map(el=>el.getBoundingClientRect())
+  const radius=getComputedStyle(card).borderRadius
+  const timing={id:'program-pin',duration,easing:'cubic-bezier(.35,.1,.23,1)'}
+  const slide=y=>'translate3d(0,'+y+'px,0)'
+  const pins=[]
+  function animate(el,frames){
+    const animation=el.animate(frames,timing)
+    animation.pause()
+    pins.push(animation)
+  }
+  rows.forEach((el,i)=>{
+    const dy=first[i].top-last[i].top,dh=first[i].height-last[i].height
+    if(!dy&&!dh)return
+    const start={transform:slide(dy)},end={transform:slide(0)}
+    if(el===card)start.zIndex=end.zIndex=1
+    // Reveal the button row without scaling text or changing layout each frame.
+    if(dh && (el===card || el===previous)){
+      const crop=n=>'inset(0 0 '+n+'px round '+radius+')'
+      if(dh>0){
+        start.height=end.height=first[i].height+'px'
+        start.marginBottom=end.marginBottom=-dh+'px'
+        start.alignContent=end.alignContent='start'
+      }
+      start.clipPath=crop(Math.max(0,-dh))
+      end.clipPath=crop(Math.max(0,dh))
+      animate(el.querySelector('.tr-actions'),[{transform:slide(dh)},{transform:slide(0)}])
+      if(el===previous)animate(el.querySelector(':scope > .btn'),[{opacity:0},{opacity:0,offset:.3},{opacity:1}])
+    }
+    animate(el,[start,end])
+  })
+  // Let the browser paint the starting positions before advancing the timeline.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(root.isConnected)for(const a of pins)if(a.playState==='paused')a.play()
+  }))
+}
+
 export function programs(backTo){
   const refresh=()=>programs(backTo)
+  async function activate(p,button){
+    const old=state.programs,oldId=state.activeId
+    // Promote from the visible order, so repeated switches keep all other
+    // cards in order even when the previous active program was stored last.
+    state.programs=[p,...programList().filter(other=>other!==p)]
+    state.activeId=p.id
+    try{await save()}catch(error){
+      state.programs=old
+      state.activeId=oldId
+      throw error
+    }
+    if(button.isConnected)pinProgram(button.closest('.tr'),button.closest('.panel'))
+  }
   async function importProgram(ev){
     const file=ev.target.files[0]
     ev.target.value=''
@@ -431,14 +506,14 @@ export function programs(backTo){
     refresh()
   }
   screen(({b,i,back,event,root})=>{
-    const programs=[...state.programs].sort((a,b)=>Number(a.archived)-Number(b.archived))
+    const programs=programList()
     return back('Программы',backTo,i('Новая программа',()=>editProgram(null,refresh),'plus'))+
       programs.map(p=>{
-        const active=state.activeId===p.id
+        const active=!p.archived&&state.activeId===p.id
         return `<div class="panel stack">
-          <div class="between"><div><div class="small ${active?'success':'muted'}">${active?'Активная':p.archived?'В архиве':'Программа'} · ${noun(p.days.length,['день','дня','дней'])}</div><h2>${esc(p.name)}</h2></div>
+          <div class="between"><div><div class="small ${active?'success':'muted'}"><span>${active?'Активная':p.archived?'В архиве':'Программа'}</span> · ${noun(p.days.length,['день','дня','дней'])}</div><h2>${esc(p.name)}</h2></div>
           ${i('Редактировать',()=>editProgram(p,refresh),'edit')}</div>
-          ${!active&&!p.archived?b('Сделать активной',async()=>{state.activeId=p.id;await save();refresh()},'btn','check'):''}
+          ${!p.archived?b('Сделать активной',ev=>activate(p,ev.currentTarget),'btn','check',active?'hidden':''):''}
           <div class="tr-actions">
           ${i('Дублировать',async()=>{
             const copy=duplicate(p)
@@ -449,7 +524,7 @@ export function programs(backTo){
           ${i('Экспорт программы',()=>jsonFile('программа',{program:p}),'download')}
           ${i(p.archived?'Извлечь из архива':'Архивировать',async()=>{
             p.archived=!p.archived
-            if(active)state.activeId=''
+            if(state.activeId===p.id)state.activeId=''
             await save(true);refresh()
           },p.archived?'refresh':'archive')}
           ${i('Удалить программу',async()=>{
@@ -457,7 +532,7 @@ export function programs(backTo){
             state.programs=state.programs.filter(x=>x!==p)
             const ids=new Set(p.days.map(day=>day.id))
             state.moves=state.moves.filter(m=>!ids.has(m.day))
-            if(active)state.activeId=''
+            if(state.activeId===p.id)state.activeId=''
             await save(true)
             refresh()
           },'trash','circle danger')}
