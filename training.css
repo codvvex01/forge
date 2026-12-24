@@ -23,7 +23,7 @@
 .tr-actions>.btn.grow{flex:1 0 auto;max-width:100%}
 .tr-schedule,.tr-live{display:grid;gap:21px;align-items:start;grid-template-columns:minmax(0,1fr)}
 .tr-program,.tr-hero{position:relative;isolation:isolate;padding:23px 0 15px}
-.tr-program::before,.tr-hero::before{content:'';position:absolute;inset:-12px 0 -12px 33%;z-index:-1;background:url(../assets/forge.webp) center right/cover no-repeat;mask-image:radial-gradient(ellipse 66% 64% at 75% 50%,#000b,transparent)}
+.tr-program::before,.tr-hero::before{content:'';position:absolute;inset:-12px 0 -12px 33%;z-index:-1;background:url(./forge.webp) center right/cover no-repeat;mask-image:radial-gradient(ellipse 66% 64% at 75% 50%,#000b,transparent)}
 .tr .tr-display{font-size:clamp(1.7rem,7.3vw,2.65rem);letter-spacing:-.05em;line-height:1.08;max-width:83%;text-shadow:0 1px 7px black}
 .tr-program .row{margin-top:5px;gap:4px}.tr-hero h1{margin:10px 0}
 .tr-program .tr-icon{color:white;filter:drop-shadow(0 1px 3px black)}

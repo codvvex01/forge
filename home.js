@@ -26,13 +26,13 @@ export function home(host){
  <div class="week">${week(start,7,now)}</div>
  <div class="dashboard"><div class="focusCol">
  <article class="hero">
- <img class="heroArt" fetchpriority="high" src="./assets/chrome.webp" alt="">
+ <img class="heroArt" fetchpriority="high" src="./chrome.webp" alt="">
  <div class="eyebrow"><i></i>${esc(tag)}${item&&!s&&item.date!==now&&item.date===add(now,1)?' · '+dateLabel(item.date):''}</div>
  <h2 class="${first.length>13?'is-long':''}">${esc(first)}${second?'<br>'+esc(second):''}</h2>
  <p>${focus?exerciseCount(focus)+'<i>·</i>'+setCount(focus):'Создайте своё расписание'}</p>
  <button class="btn primary" id="begin">${icon('play',16)}${s?'Продолжить':focus?'Начать тренировку':'К программам'}</button>
  </article>
- ${next?`<button class="row full following" id="next"><span class="miniPlate"><img src="./assets/forge.webp" alt=""></span><div class="grow"><div class="muted small">Следующая · ${when(next)}</div><h3>${esc(next.day.name)}</h3></div>${icon('right',17)}</button>`:''}</div>
+ ${next?`<button class="row full following" id="next"><span class="miniPlate"><img src="./forge.webp" alt=""></span><div class="grow"><div class="muted small">Следующая · ${when(next)}</div><h3>${esc(next.day.name)}</h3></div>${icon('right',17)}</button>`:''}</div>
  <aside><div class="shortcuts glass">${[['hourglass','Таймер'],['timer','Секундомер'],['plates','Блины']].map(([key,v])=>`<button class="quick">${icon(key,25)}${v}</button>`).join('')}</div>
  <button class="between full statTitle" id="stats"><h2>За неделю</h2>${icon('arrowUpRight',20)}</button>
  <div class="sums"><div class="weekRing" aria-label="По плану выполнено ${days.filter(x=>x.done).length} из ${days.length}"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="none" stroke="#432014" stroke-width="8"/><circle cx="40" cy="40" r="34" fill="none" stroke="var(--accent)" stroke-width="8" pathLength="100" stroke-dasharray="${progress*100} 100" transform="rotate(-90 40 40)"/></svg>${icon('bolt',26)}</div>

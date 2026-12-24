@@ -1,5 +1,5 @@
-@font-face{font-family:Inter;src:url(../assets/latin.woff2) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:Inter;src:url(../assets/cyrillic.woff2) format('woff2');font-weight:100 900;unicode-range:U+0400-052F;font-display:swap}
+@font-face{font-family:Inter;src:url(./latin.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Inter;src:url(./cyrillic.woff2) format('woff2');font-weight:100 900;unicode-range:U+0400-052F;font-display:swap}
 :root{
  color-scheme:only dark; --glass:.9;--opacity:.6;--motion:.9;--line:#f4f7ff1c;--muted:#a1a1aa;--green:#73e8a5;--accent:#ff692e;--pad:clamp(18px,5vw,28px);
  --glint:linear-gradient(133deg,#fff8,#fff2 16%,#fff1 45%,#fff3 79%,#fff7);

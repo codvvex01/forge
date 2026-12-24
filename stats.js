@@ -74,7 +74,7 @@ export function renderProgress(host){
   <svg id="trend" viewBox="0 0 340 162" role="img" aria-label="График показателя по дням"></svg>
   <div class="between muted small"><span>${arr[0][0].split('-').reverse().join('.')}</span><span>${arr.length>1?arr.at(-1)[0].split('-').reverse().join('.'):''}</span></div>
   <input aria-label="Дата на графике" type="range" min="0" max="${arr.length-1}" value="${arr.length-1}" ${arr.length===1?'hidden':''}>`:
-  `<div class="plotEmpty"><img alt="" src="./assets/trend.svg">
+  `<div class="plotEmpty"><img alt="" src="./trend.svg">
   <h2>${hist.length?'Нет данных за период':'Ваш первый график'}</h2><p>${hist.length?'Выберите другой период или показатель.':'Завершите тренировку, чтобы увидеть, как меняются ваши показатели.'}</p></div>`}</section>
   <button class="between full timeline" id="logs">${icon('history',20)}<span class="grow">История тренировок</span>${icon('right',17)}</button>
   <div class="plotNote">${icon('info',17)}<p>${metric==='rm'?'Формула Эпли для 2–12 повторений. Для одного повтора показан фактический вес.':metric==='duration'?'Учитывается полное время тренировок с выбранным упражнением.':metric==='vol'?'В объём входит только рабочий вес без разминки. Для пары гантелей вес удваивается. Собственный вес учитывается в повторениях.':metric==='record'?'Показан лучший результат на каждую дату. Разминка исключена.':metric==='count'?'Учитываются завершённые тренировки с рабочими подходами.':'Учитываются выполненные рабочие подходы без разминки.'}</p></div>

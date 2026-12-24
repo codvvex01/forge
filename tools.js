@@ -9,7 +9,7 @@ const elapsed=w=>w.elapsed+(w.start?Date.now()-w.start:0)
 const dial=ms=>clock(ms/1000)+'.'+pad(Math.floor(ms%1000/10))
 function enableSound(){
  if(!state.settings.sound)return
- audio??=new Audio('./assets/alert.wav')
+ audio??=new Audio('./alert.wav')
  if(audio.paused){audio.muted=true;audio.play().then(()=>{audio.pause();audio.currentTime=0;audio.muted=false}).catch(()=>{audio.muted=false})}
 }
 export function startRest(seconds){
@@ -22,7 +22,7 @@ export function tick(){
  const r=state.rest,w=state.watch,m=document.querySelector('#mini')
  if(r?.end&&left(r)<=0){
   state.rest=null;save()
-  if(state.settings.sound){audio??=new Audio('./assets/alert.wav');audio.muted=false;audio.play().catch(()=>{})}
+  if(state.settings.sound){audio??=new Audio('./alert.wav');audio.muted=false;audio.play().catch(()=>{})}
   if(state.settings.vibrate)navigator.vibrate?.([140,80,140])
   toast('Время вышло')
   if(ring)timer()

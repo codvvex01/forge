@@ -89,7 +89,7 @@ export function renderDiary(root) {
 }
 
 function empty(symbol,title,text) {
-  return `<div class="dj-empty"><img class="dj-art" src="./assets/diary-${symbol==='camera'?'photos':'tape'}.svg" alt=""><h2>${title}</h2><p class="muted">${text}</p></div>`
+  return `<div class="dj-empty"><img class="dj-art" src="./diary-${symbol==='camera'?'photos':'tape'}.svg" alt=""><h2>${title}</h2><p class="muted">${text}</p></div>`
 }
 function measurements(box) {
   const history=byDate(state.measurements)
