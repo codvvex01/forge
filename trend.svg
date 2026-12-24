@@ -1,0 +1,21 @@
+<svg viewBox="0 0 300 180" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="t" x1="0" x2="1" y1=".1" y2=".5"><stop stop-color="#18191e"/><stop offset=".16" stop-color="#b3bec9"/><stop offset=".27" stop-color="#fff"/><stop offset=".42" stop-color="#777a80"/><stop offset=".6" stop-color="#202125"/><stop offset=".8" stop-color="#050506"/><stop offset=".95" stop-color="#8f9296"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>
+<linearGradient id="hot" x2="1" y2=".34"><stop stop-color="#441703"/><stop offset=".22" stop-color="#ffede0"/><stop offset=".34" stop-color="#ff8f54"/><stop offset=".6" stop-color="#ff5916"/><stop offset=".85" stop-color="#9f3000"/><stop offset="1" stop-color="#ff8c43"/></linearGradient>
+<linearGradient id="shine" x2=".22" y2="1"><stop stop-color="white" stop-opacity=".35"/><stop offset=".16" stop-opacity=".1"/><stop offset=".8" stop-opacity="0"/><stop offset="1" stop-opacity=".9"/></linearGradient>
+<radialGradient id="light"><stop stop-color="#ff7836" stop-opacity=".22"/><stop offset="1" stop-color="#ff7836" stop-opacity="0"/></radialGradient>
+</defs>
+<ellipse fill="url(#light)" cx="196" cy="112" rx="100" ry="68"/>
+<g transform="skewX(-11) translate(20 0)">
+<g id="bars" fill="url(#t)">
+<rect x="69" y="106" width="31" height="51" rx="15.5"/>
+<rect x="111" y="76" width="31" height="81" rx="15.5"/>
+<rect x="153" y="45" width="31" height="112" rx="15.5"/>
+<rect x="195" y="14" width="31" height="143" rx="15.5" fill="url(#hot)"/>
+</g>
+<g fill="url(#shine)">
+<rect x="69" y="106" width="31" height="51" rx="15.5"/>
+<rect x="111" y="76" width="31" height="81" rx="15.5"/>
+<rect x="153" y="45" width="31" height="112" rx="15.5"/>
+<rect x="195" y="14" width="31" height="143" rx="15.5"/>
+</g></g></svg>

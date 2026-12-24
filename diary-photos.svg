@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 214">
+ <defs>
+  <linearGradient id="edge" x1=".1" y1="0" x2=".7" y2="1">
+   <stop stop-color="#fff"/><stop offset=".2" stop-color="#656971"/><stop offset=".38" stop-color="#121315"/><stop offset=".62" stop-color="#fff"/><stop offset=".9" stop-color="#1e1b19"/><stop offset="1" stop-color="#b1b5b8"/>
+  </linearGradient>
+  <linearGradient id="rim" x1="0" y1=".1" x2=".95" y2=".9">
+   <stop stop-color="#050506"/><stop offset=".18" stop-color="#f0f0f3"/><stop offset=".34" stop-color="#5c5e62"/><stop offset=".5" stop-color="#09090b"/><stop offset=".78" stop-color="#161719"/><stop offset=".93" stop-color="#ff773e"/><stop offset="1" stop-color="#050303"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".16" y2="1">
+   <stop stop-color="#3b3e40"/><stop offset=".42" stop-color="#17181a"/><stop offset="1" stop-color="#030303"/>
+  </linearGradient>
+  <linearGradient id="mount" x2=".12" y2="1">
+   <stop stop-color="#e5e9f1"/><stop offset=".36" stop-color="#55585d"/><stop offset=".91" stop-color="#121214"/>
+  </linearGradient>
+  <linearGradient id="sun" x2=".1" y2="1">
+   <stop stop-color="#ffe3c3"/><stop offset=".29" stop-color="#ff8745"/><stop offset="1" stop-color="#e4480a"/>
+  </linearGradient>
+  <linearGradient id="glint" x1=".2" x2=".6" y2=".25">
+   <stop stop-color="#fff" stop-opacity="0"/><stop offset=".74" stop-color="#fff" stop-opacity=".16"/><stop offset=".75" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ff7638" stop-opacity=".44"/><stop offset="1" stop-color="#ff6a2e" stop-opacity="0"/></radialGradient>
+  <clipPath id="crop"><rect x="-72" y="-59" width="144" height="118" rx="15"/></clipPath>
+  <g id="frame">
+   <rect x="-81" y="-66" width="162" height="137" rx="22" fill="url(#rim)" stroke="url(#edge)"/>
+   <rect x="-81" y="-68" width="162" height="136" rx="22" fill="url(#glass)" stroke="url(#edge)" stroke-width="1.7"/>
+   <rect x="-79" y="-66" width="158" height="132" rx="20" fill="none" stroke="#000" stroke-width=".7"/>
+   <rect x="-72" y="-59" width="144" height="118" rx="15" fill="url(#glass)" stroke="#060607" stroke-width="1.5"/>
+  </g>
+ </defs>
+ <ellipse cx="158" cy="187" rx="113" ry="11" fill="url(#glow)" opacity=".3"/>
+ <g transform="translate(133 103) rotate(-17)">
+  <use href="#frame"/>
+  <rect x="-72" y="-59" width="144" height="118" rx="15" fill="url(#sun)" opacity=".9"/>
+  <path d="M-72-4-30-53H72V58H-72Z" fill="url(#glass)" clip-path="url(#crop)"/>
+ </g>
+ <g transform="translate(184 110) rotate(12)">
+  <use href="#frame"/>
+  <g clip-path="url(#crop)">
+   <circle cx="-30" cy="-19" r="58" fill="url(#glow)"/>
+   <circle cx="-30" cy="-19" r="18" fill="url(#sun)"/>
+   <path d="M-73 26 -41-5Q-36-10-30-5L-9 12 23-22Q28-28 33-22L74 17V60H-73Z" fill="url(#mount)"/>
+   <path d="M-73 45-36-7-25 16 6 47 28-25 41 1 74 33V60H-73Z" fill="#17181a" opacity=".8"/>
+   <path d="M-73 50 0 1 50 34 74 19V60H-73Z" fill="url(#mount)"/>
+   <path d="M-72 51 0 1-10 25-2 23-5 60H-72Z" fill="#070808" opacity=".7"/>
+   <path d="M-72 20 0 54 46 20 74 37V60H-72Z" fill="#090a0b"/>
+  </g>
+  <rect x="-81" y="-68" width="162" height="136" rx="22" fill="url(#glint)"/>
+ </g>
+</svg>

@@ -1,0 +1,47 @@
+.home header{margin-bottom:20px}.brand{flex-shrink:0;white-space:nowrap;display:flex;align-items:center;font-size:min(1.28rem,5.4vw);letter-spacing:.135em;font-weight:840;gap:6px;line-height:1}.brand svg{color:var(--accent);width:32px}
+#date{font-size:.825rem;font-weight:490;color:#d4d4d9;text-align:right}#date:first-letter{text-transform:uppercase}
+.greeting{gap:6px 12px}.greeting h1{font-size:clamp(1.48rem,6.6vw,1.9rem);font-weight:620;letter-spacing:-.05em}.greeting span{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:.755rem}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:17px -5px 5px}
+.week button{display:grid;justify-items:center;align-content:center;gap:3px;padding:4px 0;color:#f5f7fa}
+.week b{font-size:1.05rem;width:clamp(33px,9vw,38px);height:clamp(33px,9vw,38px);display:grid;place-items:center;letter-spacing:-.04em;border-radius:50%;font-weight:570}
+.week span{font-size:.72rem;color:var(--muted)}.week i,.hero .eyebrow i{width:4px;height:4px;border-radius:50%;background:#c9cdd5;display:block}
+.week [data-mark="Отдых"]{background:transparent}.week [data-mark="Выполнено"]{background:var(--green)}.week [data-mark="Пропущено"]{background:#ff928c}.week [data-mark="Перенесено"]{background:#adcbeb}
+.week .chosen b{color:#130800;background:var(--accent);font-weight:710}.chosen span{color:var(--accent)}
+.monthly{margin:0;gap:2px}.monthly button{padding:3px 0;gap:1px}.monthly b{font-size:.95rem;width:32px;height:32px}.monthly button:nth-child(n+8) span{display:none}.outside{opacity:.42}
+.dashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.hero{margin-inline:calc(-1 * var(--pad));min-height:clamp(258px,70vw,315px);position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;isolation:isolate;overflow:hidden;padding:24px var(--pad);background:#000}
+.heroArt{position:absolute;height:100%;width:auto;right:-25%;top:0;z-index:-2;mask-image:linear-gradient(0deg,transparent 0,#000 10% 85%,transparent 100%)}
+.hero:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,black 16%,#000a 38%,transparent 68%)}
+.hero .eyebrow{display:flex;align-items:center;gap:8px;font-size:.6875rem;letter-spacing:.12em;text-shadow:0 1px 5px #000}.hero .eyebrow i{width:6px;height:6px;background:currentColor}
+.hero h2{font-size:clamp(2rem,10vw,3.8rem);font-weight:810;text-transform:uppercase;max-width:73%;line-height:.98;letter-spacing:-.063em;text-shadow:0 2px 14px #0008;margin:15px 0 12px;text-wrap:balance}
+.hero h2.is-long{font-size:clamp(1.68rem,8vw,3rem)}
+.hero p{font-size:.82rem;display:flex;align-items:center;gap:7px;color:#dedee3;text-shadow:0 1px 5px black}
+.hero .btn{margin-top:24px;min-height:51px;padding:10px 20px;font-size:.915rem}
+.following,.latest{text-align:left;padding:13px 0}.following h3{margin-top:3px;font-size:1rem}.following>svg,.statTitle>svg,.latest>svg:last-child{color:#98989f}
+.miniPlate{width:50px;height:50px;overflow:hidden;position:relative;border-radius:16px;box-shadow:0 0 0 1px #ffffff13}.miniPlate img{height:100%;position:absolute;right:-7px}
+.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:11px 2px;border-radius:26px;background:linear-gradient(115deg,#ffffff09,transparent 40%,#ffffff04);box-shadow:inset 0 1px 3px #ffffff0d}
+.quick{display:grid;justify-items:center;align-content:center;gap:7px;padding:2px 0;color:#e8e8ec;font-size:.755rem;font-weight:500;min-height:53px;position:relative}
+.quick+.quick::before{content:'';position:absolute;top:15%;bottom:15%;left:0;width:1px;background:var(--line)}
+.quick svg,.latest>svg:first-child{color:var(--accent)}
+.statTitle{margin:14px 0 10px}.statTitle h2{font-size:1.22rem}
+.sums{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));align-items:center;gap:3%}
+.sums b{font-size:clamp(1.37rem,6.2vw,2rem);line-height:1.1;letter-spacing:-.05em;font-weight:610}.sums span{font-size:.73rem;color:var(--muted)}
+.sums div{display:grid;gap:6px;align-content:start}.sums .weekRing{width:clamp(54px,16vw,76px);display:grid;place-items:center;gap:0}
+.weekRing svg{grid-area:1/1;color:var(--accent)}.weekRing svg:first-child{width:100%}.weekRing svg+svg{fill:currentColor}
+.latest{margin-top:20px;border-top:1px solid var(--line);font-size:.94rem}
+@media(min-width:730px){
+ .dashboard{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px;align-items:center;margin-top:24px}
+ .week:not(.monthly){margin:24px 0 0;padding:16px 0;border-block:1px solid var(--line)}
+ .week:not(.monthly) button{gap:5px}.week:not(.monthly) b{font-size:1.24rem;width:42px;height:42px}
+ .hero{margin:0;min-height:clamp(325px,37vw,400px);padding-left:0}.hero h2{font-size:clamp(2.4rem,5vw,3.6rem)}
+ .hero h2.is-long{font-size:clamp(2rem,4vw,2.95rem)}.heroArt{right:-27%}
+ .hero p{font-size:.95rem}.hero .btn{margin-top:30px;font-size:1rem;padding:16px 24px}.following{border-top:1px solid var(--line);margin-top:12px;padding-top:20px}
+ .statTitle{margin:26px 0 14px}.latest{margin-top:26px;padding-top:24px}.shortcuts{padding:16px 0}.quick{font-size:.8rem}
+ .home header{margin-bottom:32px}.brand{font-size:1.46rem}.greeting h1{font-size:2rem}
+}
+@media(min-width:730px) and (max-width:910px){.sums .weekRing{display:none}.sums{grid-template-columns:repeat(3,1fr)}.quick{font-size:.7rem}.heroArt{right:-34%}}
+@media(min-width:480px) and (max-width:729px){.heroArt{right:-8%}}
+@media(max-width:359px){.brand{font-size:min(1.02rem,5.4vw)}.brand svg{width:26px}.hero h2{font-size:1.91rem}.heroArt{right:-39%}.hero .btn{padding-inline:15px;font-size:.875rem}.sums span,.quick{font-size:.685rem}.sums .weekRing{width:48px}.hero p{font-size:.72rem}.greeting h1{font-size:1.35rem}.greeting span{font-size:.7rem}}
+@media(max-width:359px){.hero:after{background:linear-gradient(90deg,black 16%,#0009 44%,transparent 71%)}}
+@media(min-width:730px){.heroArt{mask-image:linear-gradient(90deg,#000 64%,transparent 80%)}}
+@media(max-width:425px){.home header .row{gap:7px}.home header #date{font-size:min(.825rem,4vw)}.sums span{font-size:min(.73rem,3.55vw)}.hero p{max-width:72%;text-shadow:0 1px 5px #000,0 1px 12px #000}}

@@ -1,0 +1,9 @@
+{
+ "id":"./","name":"FORGE","short_name":"FORGE","lang":"ru",
+ "start_url":"./","scope":"./","display":"standalone","background_color":"#000000","theme_color":"#000000",
+ "icons":[
+ {"src":"./assets/forge-192.png","sizes":"192x192","type":"image/png"},
+ {"src":"./assets/forge-512.png","sizes":"512x512","type":"image/png"},
+ {"src":"./assets/maskable.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
+}

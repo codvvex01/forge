@@ -1,0 +1,142 @@
+#nav {
+  --n-pad: 4px;
+  --n-accent: var(--accent,#ff692e);
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom,0px) + 12px) 50%;
+  transform: translateX(-50%);
+  width: min(488px, calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+  height: max(64px, 2.25rem + 28px);
+  border-radius: 999px;
+  z-index: 20;
+  font: inherit;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  color: #e1e1e4;
+  box-shadow: 0 7px 21px #0005, 0 1px 3px #0004;
+}
+#nav :is(.nav-shell,.nav-rail,.nav-lens,canvas),#nav .nav-shell::after,#nav .nav-lens::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+#nav .nav-shell {
+  background:
+    linear-gradient(160deg, #fff1,transparent 11% 85%,#dceaff06),
+    linear-gradient(#0000,#0002 36%,#0004 80%,#0000),
+    rgb(0 0 0 / calc(.13 + var(--opacity,.6)*.46));
+  -webkit-backdrop-filter: blur(2px) brightness(.93);
+  backdrop-filter: var(--map,brightness(1)) blur(1.65px) brightness(.92);
+}
+#nav :is(.nav-shell,.nav-lens)::after {
+  content: '';
+  padding: 1px;
+  background: linear-gradient(163deg,
+    #ffffff24, #ffffff86 9%, #ffffff42 18%, #d2e1ff16 42%, #ffffff0f 60%,
+    #ffffff40 86%, #f8fbff14);
+  -webkit-mask: linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+#nav .nav-rail {
+  inset: var(--n-pad);
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+}
+#nav .nav-lens {
+  right: auto;
+  width: 20%;
+  background: radial-gradient(ellipse at 60% -34%,#ffffff16,transparent 71%),linear-gradient(158deg,#ffffff06,transparent 45%,#ff7b2307);
+  box-shadow: 0 2px 6px #0002;
+  -webkit-backdrop-filter: brightness(.71);
+  backdrop-filter: var(--map,contrast(1.05)) brightness(.72);
+  transition: background-color calc(.16s * var(--motion,1));
+}
+#nav .nav-lens::after {
+  background: linear-gradient(145deg,#fff1 5%,#fff 16%,#ceddff44 32%,#fff1 52%,#fff6 74%,#fff2);
+  opacity:calc(.35 + .5 * var(--glass,.9));
+}
+#nav .nav-lens[data-live]::after {opacity:.41}
+#nav .nav-lens[data-pressed] {background-color:#ffffff06}
+#nav canvas {
+  display:block;
+  width:100%;
+  height:100%;
+  opacity:var(--glass,.9);
+}
+#nav button {
+  all:unset;
+  position:relative;
+  border-radius:inherit;
+  pointer-events:auto;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:4px;
+  text-align:center;
+  text-shadow:0 1px 3px #000,0 0 5px #000c;
+  font-family:inherit;
+  font-size:clamp(9px,min(2.62vw,.64rem),12px);
+  line-height:1.15;
+  letter-spacing:-.025em;
+  font-weight:520;
+  white-space:nowrap;
+  touch-action:none;
+  transition:color calc(.11s * var(--motion,1));
+}
+#nav .nav-rail:not([data-dragging]) [aria-current],#nav button[data-hover] {color:var(--n-accent)}
+#nav button:focus-visible {outline:2px solid #fff;outline-offset:1px}
+#nav button svg {
+  display:block;
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.75;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+  filter:drop-shadow(0 1px 1.5px #0009);
+}
+@media (max-width:374px) {
+  #nav {width:calc(100% - 14px); height:62px}
+  #nav button {letter-spacing:-.04em}
+  #nav button svg {width:21px;height:21px}
+}
+@media (max-height:450px) {
+  #nav {height:56px;bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  #nav button {gap:2px}
+  #nav button svg {width:20px;height:20px}
+}
+@media (prefers-reduced-motion:reduce) {
+  #nav button,#nav .nav-lens {transition:none}
+}
+@media (prefers-contrast:more) {
+  #nav .nav-shell {background-color:rgb(0 0 0/.82)}
+  #nav {color:white}
+}
+#nav .nav-rail:not([data-dragging]) [data-tab="0"][aria-current] svg{fill:currentColor}
+#nav [data-tab="2"] svg{stroke-width:2.55}
+@supports not (backdrop-filter:blur(1px)){#nav .nav-shell{background-color:#000a}}
+/* Darken locally behind the lettering where a browser ignores the lens map. */
+#nav .nav-shell:not([style*="--map"]){
+  background-image:linear-gradient(166deg,#ffffff12,transparent 18% 80%,#fff1),linear-gradient(transparent,#0006 29%,#0006 72%,#0008 80%,transparent);
+  -webkit-backdrop-filter:blur(2.5px);
+  backdrop-filter:blur(2.5px)
+}
+#nav .nav-rail button span{font-weight:560}
+#nav button svg{filter:drop-shadow(0 1px 1.5px #000) drop-shadow(0 0 4px #0008)}
+@supports (-webkit-backdrop-filter:blur(1px)){
+ #nav button span{background:radial-gradient(ellipse farthest-side,#0005,transparent);text-shadow:0 1px 3px #000,0 0 6px #000}
+}
+/* A narrow fade below the floating bar keeps cut-off lines away from
+   the device's home indicator. The clear face remains unobstructed. */
+body:has(#app)::after{
+  content:"";position:fixed;inset:auto 0 0;height:calc(22px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(transparent,#000b 65%,#000e);
+  pointer-events:none;z-index:16
+}
