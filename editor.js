@@ -7,7 +7,7 @@ export const noun = (n,words=['подход','подхода','подходов'
 export const exerciseCount = d=>noun(d.exercises.length,['упражнение','упражнения','упражнений'])
 export const setCount = d=>noun(d.exercises.reduce((n,e)=>n+e.sets.length,0))
 export function jsonFile(name,data){
-  download('FORGE-'+name+'.json',new Blob([JSON.stringify({format:'FORGE',version:1,...data},null,2)],{type:'application/json'}))
+  download('kgrv-'+name+'.json',new Blob([JSON.stringify({format:'FORGE',version:1,...data},null,2)],{type:'application/json'}))
 }
 
 const string = v=>typeof v==='string' && v.trim().length>0

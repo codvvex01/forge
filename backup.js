@@ -49,7 +49,7 @@ export async function exportBackup(full){
   validate(data)
   for(const k of keys(data)){const b=await media(k);check(b);files.push([k,await encode(b)])}
   const payload={version:1,format:'FORGE',full,data,files}
-  download('FORGE-'+today()+(full?'-full':'')+'.json',new Blob([JSON.stringify({payload,sha256:await digest(payload)})],{type:'application/json'}))
+  download('kgrv-'+today()+(full?'-full':'')+'.json',new Blob([JSON.stringify({payload,sha256:await digest(payload)})],{type:'application/json'}))
  }catch(e){console.error(e);toast('Не удалось создать копию. Проверьте данные и доступную память.')}
 }
 export async function inspect(text){

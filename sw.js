@@ -1,4 +1,4 @@
-const VERSION='d6af47df6ec3e437'
+const VERSION='baf9166c5225eee9'
 const FILES=[
   "OFL.txt",
   "alert.wav",

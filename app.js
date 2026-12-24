@@ -100,4 +100,4 @@ try{
  const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
  idle(()=>{for(const i of [1,3,4])load(i).catch(()=>{});prepareArt()})
  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>toast('Не удалось включить офлайн-режим'))
-}catch(e){console.error(e);host.innerHTML='<h1>FORGE</h1><p class="empty">Не удалось открыть локальное хранилище. Проверьте доступ к данным сайта и свободное место.<br>'+esc(e.message)+'</p><button class="btn full">Повторить</button>';host.querySelector('button').onclick=()=>location.reload()}
+}catch(e){console.error(e);host.innerHTML='<h1>kgrv</h1><p class="empty">Не удалось открыть локальное хранилище. Проверьте доступ к данным сайта и свободное место.<br>'+esc(e.message)+'</p><button class="btn full">Повторить</button>';host.querySelector('button').onclick=()=>location.reload()}

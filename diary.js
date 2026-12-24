@@ -463,7 +463,7 @@ function openPicture(list,index) {
     try {
       const file=await media(item.id)
       if(!file) throw Error()
-      download(`FORGE-${item.date}-${item.angle}.jpg`,file)
+      download(`kgrv-${item.date}-${item.angle}.jpg`,file)
     } catch { $('.dj-error').textContent='Не удалось экспортировать фото.' }
   }
   show(index)

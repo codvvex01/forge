@@ -3,7 +3,7 @@ import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './ca
 import {exerciseCount,setCount} from './editor.js'
 import {volume,latestRecord,fmt} from './stats.js'
 import {timer,stopwatch,plates} from './tools.js'
-const logo=`<svg width="35" height="31" viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 33 12 3h29l-5 8H18L10 33zm14 0 7-18h12l-5 8h-2l-4 10z"/></svg>`
+const logo=`<svg width="35" height="31" viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 33 12 3h9L10 33zM19 17 31 3h11L27 19l6 14H22l-5-12z"/></svg>`
 const headerDate=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'})
 export function home(host){
  const now=today(),start=add(now,1-weekday(now)),p=program(),s=state.session,up=upcoming(now)
@@ -28,7 +28,7 @@ export function home(host){
  const recovery=rest||(!focus&&complete)
  const label=next?(next.date===now?'Сегодня':next.date===add(now,1)?'Завтра':'Следующая')+' · '+dateLabel(next.date):''
  host.innerHTML=`<section class="home" data-date-local="${now}">
- <header class="between"><div class="brand">${logo}FORGE</div><div class="row"><button id="date">${date}</button><button class="circle" aria-label="Календарь" id="cal">${icon('calendar',19)}</button></div></header>
+ <header class="between"><div class="brand">${logo}kgrv</div><div class="row"><button id="date">${date}</button><button class="circle" aria-label="Календарь" id="cal">${icon('calendar',19)}</button></div></header>
  <div class="between greeting wrap"><h1>${greeting}${state.profile.name?', '+esc(state.profile.name):''}!</h1>${status}</div>
  <div class="week">${week(start,7,now)}</div>
  <div class="dashboard"><div class="focusCol">

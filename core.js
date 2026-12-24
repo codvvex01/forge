@@ -43,12 +43,12 @@ function result(r){return new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.o
 export async function initDB(seed){
  const open=indexedDB.open('FORGE',1)
  open.onupgradeneeded=()=>{for(const n of ['data','media'])if(!open.result.objectStoreNames.contains(n))open.result.createObjectStore(n)}
- open.onblocked=()=>toast('Закройте остальные вкладки FORGE для обновления')
+ open.onblocked=()=>toast('Закройте остальные вкладки kgrv для обновления')
  db=await result(open)
  db.onversionchange=()=>{db.close();toast('Обновите страницу для продолжения')}
  const rec=await read('current')
  if(rec){
-  if(rec.value.schema!==1)throw Error('Нужна новая версия FORGE')
+  if(rec.value.schema!==1)throw Error('Нужна новая версия kgrv')
   revision=rec.rev; Object.assign(state,rec.value)
  }else{
   const p=seed();state.programs=[p];state.activeId=p.id;await save()
