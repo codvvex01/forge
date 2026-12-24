@@ -56,7 +56,7 @@ select[data-caption]{position:absolute!important;width:1px!important;height:1px!
 /* A free header slot keeps the timer away from the two summary actions. */
 body:has(.tr-resume) #mini{position:absolute;top:max(22px,env(safe-area-inset-top));bottom:auto;right:max(var(--pad),50% - 360px)}
 body.hasTimer:has(.tr-resume) .tr>:first-child{padding-right:105px}
-#mini button{background:#140d09d9;font-weight:650;gap:7px;letter-spacing:-.02em;font-size:.95rem}
+#mini button{background:var(--surface),#09050235;backdrop-filter:var(--map,blur(.65px));text-shadow:0 1px 2px black,0 0 4px #000;font-weight:650;gap:7px;letter-spacing:-.02em;font-size:.95rem}
 #mini::before{content:'';position:absolute;inset:0;border-radius:30px;box-shadow:0 4px 15px #0005}
 .timeTool{gap:17px}
 .ring{--pos:360deg;display:grid;place-items:center;position:relative;width:min(254px,65vw,35vh);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--accent) var(--pos),#ffffff14 0);margin:7px auto 10px;container-type:inline-size}

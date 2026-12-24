@@ -34,12 +34,20 @@ export function tick(){
   if(type)m.firstChild.onclick=r?timer:stopwatch
   document.body.classList.toggle('hasTimer',!!type)
  }
- if(type)m.querySelector('span').textContent=r?clock(Math.ceil(left(r)/1000)):clock(elapsed(w)/1000)
+ const remaining=r?left(r):0
+ const label=type?clock(r?Math.ceil(remaining/1000):elapsed(w)/1000):''
+ if(type&&m.firstChild.lastChild.textContent!==label)m.firstChild.lastChild.textContent=label
  if(ring&&r){
-  ring.querySelector('b').textContent=clock(Math.ceil(left(r)/1000))
-  ring.style.setProperty('--pos',(360*left(r)/r.total)+'deg')
+  if(ring.firstChild.textContent!==label)ring.firstChild.textContent=label
+  if(ring.remaining!==remaining){
+   ring.style.setProperty('--pos',(360*remaining/r.total)+'deg')
+   ring.remaining=remaining
+  }
  }
- if((r?.end||w.start)&&!document.hidden)wake=setTimeout(tick,ring?100:Math.min(1000,r?left(r)+1:1000))
+ if((r?.end||(!r&&w.start))&&!document.hidden){
+  const next=r?((remaining%1000)||1000):1000-elapsed(w)%1000
+  wake=setTimeout(tick,ring?Math.min(next+1,100):next+1)
+ }
 }
 document.addEventListener('visibilitychange',tick)
 export function timer(){
@@ -83,7 +91,7 @@ export function stopwatch(){
  <div class="grid2"><button class="btn" id="lap" ${w.start?'':'disabled'}>Круг</button><button class="btn" id="wipeWatch">Сбросить</button></div>
  ${splits.map((t,i)=>`<div class="between line ${best===t?'success':''}">Круг ${i+1} ${t===best?' · лучший':''}<b>${dial(t)}</b></div>`).reverse().join('')}</section>`,()=>{cancelAnimationFrame(frame);watchFace=null})
  watchFace=box.querySelector('.watch')
- const draw=()=>{const [whole,fraction]=dial(elapsed(w)).split(".");if(watchFace.firstChild.textContent!==whole){watchFace.firstChild.textContent=whole;watchFace.classList.toggle('long',whole.length>5)}watchFace.lastChild.textContent="."+fraction;if(w.start)frame=requestAnimationFrame(draw)}
+ const draw=()=>{const [whole,fraction]=dial(elapsed(w)).split(".");if(watchFace.firstChild.textContent!==whole){watchFace.firstChild.textContent=whole;watchFace.classList.toggle('long',whole.length>5)}if(watchFace.lastChild.textContent!=="."+fraction)watchFace.lastChild.textContent="."+fraction;if(w.start)frame=requestAnimationFrame(draw)}
  draw()
  const update=()=>{save();tick();stopwatch()}
  box.querySelector('#toggleWatch').onclick=()=>{w.elapsed=elapsed(w);w.start=w.start?0:Date.now();update()}

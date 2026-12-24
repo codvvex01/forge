@@ -19,7 +19,7 @@
 .hero .btn{margin-top:24px;min-height:51px;padding:10px 20px;font-size:.915rem}
 .following,.latest{text-align:left;padding:13px 0}.following h3{margin-top:3px;font-size:1rem}.following>svg,.statTitle>svg,.latest>svg:last-child{color:#98989f}
 .miniPlate{width:50px;height:50px;overflow:hidden;position:relative;border-radius:16px;box-shadow:0 0 0 1px #ffffff13}.miniPlate img{height:100%;position:absolute;right:-7px}
-.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:11px 2px;border-radius:26px;background:linear-gradient(115deg,#ffffff09,transparent 40%,#ffffff04);box-shadow:inset 0 1px 3px #ffffff0d}
+.shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:11px 2px;border-radius:26px;background:var(--surface);box-shadow:inset 0 1px 3px #ffffff0d}
 .quick{display:grid;justify-items:center;align-content:center;gap:7px;padding:2px 0;color:#e8e8ec;font-size:.755rem;font-weight:500;min-height:53px;position:relative}
 .quick+.quick::before{content:'';position:absolute;top:15%;bottom:15%;left:0;width:1px;background:var(--line)}
 .quick svg,.latest>svg:first-child{color:var(--accent)}
@@ -45,3 +45,16 @@
 @media(max-width:359px){.hero:after{background:linear-gradient(90deg,black 16%,#0009 44%,transparent 71%)}}
 @media(min-width:730px){.heroArt{mask-image:linear-gradient(90deg,#000 64%,transparent 80%)}}
 @media(max-width:425px){.home header .row{gap:7px}.home header #date{font-size:min(.825rem,4vw)}.sums span{font-size:min(.73rem,3.55vw)}.hero p{max-width:72%;text-shadow:0 1px 5px #000,0 1px 12px #000}}
+.hero .load{flex-wrap:wrap;row-gap:2px;max-width:100%;font-size:clamp(.72rem,3.45vw,.87rem)}
+.load span{white-space:nowrap}
+.hero.recovery{min-height:clamp(225px,65vw,310px)}
+.recovery .heroArt{right:-10%;width:112%;height:auto;top:50%;transform:translateY(-50%);mask-image:linear-gradient(transparent,#000 12% 87%,transparent)}
+.recovery:after{background:linear-gradient(90deg,black 6%,#000b 31%,transparent 65%)}
+.recovery h2{font-size:clamp(2rem,10.15vw,3.85rem);max-width:56%}
+.recovery h2.is-long{font-size:clamp(1.46rem,6.6vw,2.4rem);max-width:65%}
+.recovery p{font-size:.875rem;line-height:1.48;color:#c5c6cb;max-width:46%;text-wrap:balance}
+.resumeSession{text-align:left;padding-block:14px;border-block:1px solid var(--line);margin:4px 0}
+.resumeSession small{display:block;color:var(--accent);font-size:.75rem;margin-bottom:4px}
+.resumeSession strong{font-weight:620;letter-spacing:-.03em}
+.resumeIcon{height:44px;width:44px;border-radius:50%;background:var(--accent);color:black;display:grid;place-items:center;flex:none}
+@media(min-width:730px){.hero.recovery{min-height:clamp(260px,31vw,370px)}.recovery h2{font-size:clamp(2.3rem,5vw,3.7rem)}.recovery .heroArt{right:-12%;width:121%}.hero .load{font-size:.93rem}}

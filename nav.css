@@ -2,8 +2,9 @@
   --n-pad: 4px;
   --n-accent: var(--accent,#ff692e);
   position: fixed;
-  inset: auto auto calc(env(safe-area-inset-bottom,0px) + 12px) 50%;
-  transform: translateX(-50%);
+  inset: auto auto calc(var(--keyboard,0px) + env(safe-area-inset-bottom,0px) + 12px) 0;
+  right:0;
+  margin-inline:auto;
   width: min(488px, calc(100% - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
   height: max(64px, 2.25rem + 28px);
   border-radius: 999px;
@@ -24,12 +25,11 @@
   pointer-events: none;
 }
 #nav .nav-shell {
-  background:
-    linear-gradient(160deg, #fff1,transparent 11% 85%,#dceaff06),
-    linear-gradient(#0000,#0002 36%,#0004 80%,#0000),
-    rgb(0 0 0 / calc(.13 + var(--opacity,.6)*.46));
-  -webkit-backdrop-filter: blur(2px) brightness(.93);
-  backdrop-filter: var(--map,brightness(1)) blur(1.65px) brightness(.92);
+  background:linear-gradient(165deg,#fff1,transparent 11% 89%,#ffffff09),
+    rgb(0 0 0 / calc(.018 + var(--opacity,.6)*.14));
+  -webkit-backdrop-filter:blur(.5px);
+  backdrop-filter:var(--map,blur(.5px));
+  box-shadow:inset 0 1px 3px #ffffff0a,inset 0 -1px 2px #ffffff0d;
 }
 #nav :is(.nav-shell,.nav-lens)::after {
   content: '';
@@ -46,21 +46,29 @@
   display: grid;
   grid-template-columns: repeat(5,minmax(0,1fr));
 }
+/* Filter a thin band under captions only. The transparent center and
+   the curved outer rim continue sampling the scrolling page directly. */
+#nav .nav-rail::before{
+  content:"";position:absolute;inset:50% 1px 0;pointer-events:none;
+  border-radius:0 0 32px 32px;
+  -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);
+  -webkit-mask-image:linear-gradient(transparent,#000 38% 72%,transparent);
+  mask-image:linear-gradient(transparent,#000 38% 72%,transparent)
+}
 #nav .nav-lens {
   right: auto;
   width: 20%;
-  background: radial-gradient(ellipse at 60% -34%,#ffffff16,transparent 71%),linear-gradient(158deg,#ffffff06,transparent 45%,#ff7b2307);
-  box-shadow: 0 2px 6px #0002;
-  -webkit-backdrop-filter: brightness(.71);
-  backdrop-filter: var(--map,contrast(1.05)) brightness(.72);
-  transition: background-color calc(.16s * var(--motion,1));
+  background:linear-gradient(155deg,#ffffff10,transparent 19% 82%,#ffffff09);
+  box-shadow:inset 0 1px 2px #ffffff10,0 1px 3px #0002;
+  -webkit-backdrop-filter:contrast(1.02);
+  backdrop-filter:var(--map,contrast(1.02));
 }
 #nav .nav-lens::after {
   background: linear-gradient(145deg,#fff1 5%,#fff 16%,#ceddff44 32%,#fff1 52%,#fff6 74%,#fff2);
   opacity:calc(.35 + .5 * var(--glass,.9));
 }
 #nav .nav-lens[data-live]::after {opacity:.41}
-#nav .nav-lens[data-pressed] {background-color:#ffffff06}
+#nav .nav-lens[data-pressed]::after {opacity:.76}
 #nav canvas {
   display:block;
   width:100%;
@@ -70,7 +78,7 @@
 #nav button {
   all:unset;
   position:relative;
-  border-radius:inherit;
+  border-radius:14px;
   pointer-events:auto;
   cursor:pointer;
   display:flex;
@@ -108,7 +116,7 @@
   #nav button svg {width:21px;height:21px}
 }
 @media (max-height:450px) {
-  #nav {height:56px;bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  #nav {height:56px;bottom:calc(var(--keyboard,0px) + 6px + env(safe-area-inset-bottom,0px))}
   #nav button {gap:2px}
   #nav button svg {width:20px;height:20px}
 }
@@ -121,22 +129,21 @@
 }
 #nav .nav-rail:not([data-dragging]) [data-tab="0"][aria-current] svg{fill:currentColor}
 #nav [data-tab="2"] svg{stroke-width:2.55}
-@supports not (backdrop-filter:blur(1px)){#nav .nav-shell{background-color:#000a}}
-/* Darken locally behind the lettering where a browser ignores the lens map. */
-#nav .nav-shell:not([style*="--map"]){
-  background-image:linear-gradient(166deg,#ffffff12,transparent 18% 80%,#fff1),linear-gradient(transparent,#0006 29%,#0006 72%,#0008 80%,transparent);
-  -webkit-backdrop-filter:blur(2.5px);
-  backdrop-filter:blur(2.5px)
+/* Only the glyphs get local contrast. Never tint the held lens. */
+#nav button>*{pointer-events:none}
+#nav button span{
+  font-weight:580;
+  paint-order:stroke fill;
+  -webkit-text-stroke:1.75px #000b;
+  text-shadow:0 1px 3px #000,0 0 6px #000;
+  background:radial-gradient(ellipse 75% 100%,#0009 32%,transparent 84%)
 }
-#nav .nav-rail button span{font-weight:560}
-#nav button svg{filter:drop-shadow(0 1px 1.5px #000) drop-shadow(0 0 4px #0008)}
-@supports (-webkit-backdrop-filter:blur(1px)){
- #nav button span{background:radial-gradient(ellipse farthest-side,#0005,transparent);text-shadow:0 1px 3px #000,0 0 6px #000}
-}
+#nav button svg{background:radial-gradient(ellipse closest-side,#0009 58%,transparent);filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000d)}
+#nav .nav-shell::after{opacity:calc(.62 + .38 * var(--glass,.9))}
 /* A narrow fade below the floating bar keeps cut-off lines away from
    the device's home indicator. The clear face remains unobstructed. */
 body:has(#app)::after{
-  content:"";position:fixed;inset:auto 0 0;height:calc(22px + env(safe-area-inset-bottom,0px));
+  content:"";position:fixed;inset:auto 0 var(--keyboard,0px) 0;height:calc(22px + env(safe-area-inset-bottom,0px));
   background:linear-gradient(transparent,#000b 65%,#000e);
   pointer-events:none;z-index:16
 }

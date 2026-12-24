@@ -94,7 +94,7 @@ export function screen(render, keep=false, editor=false){
   }
   for(const listEl of root.querySelectorAll('.tr-list')) sortable(listEl,...reorders[listEl.dataset.order])
   host.replaceChildren(root)
-  if(!keep)window.scrollTo(0,0)
+  if(!keep)document.getElementById('app').scrollTop=0
   const title=root.querySelector('h1,h2')
   if(title && !keep){
     title.tabIndex=-1
@@ -111,15 +111,16 @@ function sortable(el,arr,redraw){
     const rows=[...el.children], row=grip.closest('.tr-item'), from=rows.indexOf(row)
     const boxes=rows.map(r=>r.getBoundingClientRect())
     const centers=boxes.map(box=>box.top+box.height/2)
-    const initial=window.scrollY
+    const pane=document.getElementById('app'),initial=pane.scrollTop,limit=pane.scrollHeight-pane.clientHeight
     let to=from,y=ev.clientY,frame
     grip.setPointerCapture(ev.pointerId)
     row.classList.add('tr-moving')
     const draw=()=>{
       frame=0
       const speed=y<58?-10:y>innerHeight-115?10:0
-      if(speed){const old=window.scrollY;window.scrollBy(0,speed);if(old!==window.scrollY)frame=requestAnimationFrame(draw)}
-      const dy=y-ev.clientY+window.scrollY-initial
+      const old=pane.scrollTop,next=Math.max(0,Math.min(limit,old+speed))
+      if(speed&&old!==next){pane.scrollTop=next;frame=requestAnimationFrame(draw)}
+      const dy=y-ev.clientY+next-initial
       const position=centers[from]+dy
       to=centers.reduce((prev,v,k)=>Math.abs(v-position)<Math.abs(centers[prev]-position)?k:prev,from)
       rows.forEach((r,k)=>{

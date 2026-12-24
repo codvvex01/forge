@@ -351,7 +351,7 @@ function gallery(box) {
         release(img)
       }
     }
-  },{rootMargin:'320px'})
+  },{root:box.closest('#app'),rootMargin:'320px'})
   box.querySelectorAll('.dj-tile').forEach(el=>{
     el.onclick=()=>openPicture(list,+el.dataset.index)
     lazy.observe(el.querySelector('img'))

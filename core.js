@@ -4,7 +4,8 @@ export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new
 export const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
 export const today=()=>iso(new Date())
-export const dateLabel=date=>new Date(date+'T12:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'})
+const dayMonth=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',timeZone:'UTC'})
+export const dateLabel=date=>dayMonth.format(new Date(date+'T12:00Z'))
 export const go=(index,view)=>window.dispatchEvent(new CustomEvent('forgego',{detail:{index,view}}))
 export function download(filename,blob){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;a.click()

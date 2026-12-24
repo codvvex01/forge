@@ -1,7 +1,8 @@
 import {pickers,fillRange} from './controls.js'
 import {state,today,iso,esc,icon,go} from './core.js'
 import {add} from './calendar.js'
-export const fmt=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})
+const decimal=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2})
+export const fmt=n=>decimal.format(n)
 const kg=(e,s)=>Number(s.weight)*(e.unit==='фунт'?.45359237:1)*(e.factor||1)
 const external=e=>e.mode==='weight'||e.mode==='extra'
 const work=e=>e.sets.filter(s=>s.done&&!s.warmup)
@@ -20,9 +21,36 @@ function best(exercises){
  }
  return map
 }
+function describe({n,e}){
+ return e.name+' · '+(e.mode==='extra'?'+':'')+fmt(n)+' '+units(e)
+}
+// Process chronological ties as a batch: neither workout preceded the other.
+export function latestRecord(history){
+ const sorted=[...history].sort(chronological)
+ const high=new Map()
+ let latest
+ for(let i=0;i<sorted.length;){
+  const first=sorted[i],updates=[]
+  let candidate
+  do{
+   const row=best(sorted[i++].exercises)
+   let record
+   for(const [k,value] of row){
+    if(value.n>(high.get(k)||0)){
+     record??=value
+     updates.push([k,value.n])
+    }
+   }
+   candidate??=record
+  }while(i<sorted.length && chronological(first,sorted[i])===0)
+  for(const [key,n] of updates)high.set(key,Math.max(high.get(key)||0,n))
+  if(candidate)latest=candidate
+ }
+ return latest && describe(latest)
+}
 export function records(session){
  const old=best(state.history.filter(h=>h.id!==session.id&&chronological(h,session)<0).flatMap(h=>h.exercises))
- return [...best(session.exercises)].filter(([k,{n}])=>n>(old.get(k)?.n||0)).map(([, {n,e}])=>e.name+' · '+(e.mode==='extra'?'+':'')+fmt(n)+' '+units(e))
+ return [...best(session.exercises)].filter(([k,{n}])=>n>(old.get(k)?.n||0)).map(([,value])=>describe(value))
 }
 export function renderProgress(host){
  const hist=[...state.history].sort(chronological)
@@ -42,7 +70,8 @@ export function renderProgress(host){
   const points=new Map()
   let max=0
   for(const h of hist){
-   if(h.date>to)continue
+   if(h.date>to)break
+   if(h.date<from && metric!=='record')continue
    const items=h.exercises.filter(e=>!ex||key(e)===key(ex)),sets=items.flatMap(work)
    if(!sets.length)continue
    let y

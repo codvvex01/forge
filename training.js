@@ -128,7 +128,9 @@ function newDraft(e,set,prev){
     reps:(auto?prev?.reps:null)??set.reps,rest:set.rest
   }
 }
+let clockWake
 function refreshClock(root,s){
+  clearTimeout(clockWake)
   const timer=root.querySelector('.tr-clock')
   if(!timer)return
   const update=()=>{
@@ -137,8 +139,9 @@ function refreshClock(root,s){
       document.addEventListener('visibilitychange',update,{once:true})
       return
     }
-    timer.textContent=duration(durationOf(s))
-    if(!s.pausedAt)setTimeout(update,1000-(Date.now()-s.started-s.pauseMs)%1000)
+    const text=duration(durationOf(s))
+    if(timer.textContent!==text)timer.textContent=text
+    if(!s.pausedAt)clockWake=setTimeout(update,1000-(Date.now()-s.started-s.pauseMs)%1000)
   }
   update()
 }

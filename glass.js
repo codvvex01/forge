@@ -36,13 +36,13 @@ void main() {
   vec2 shift = ray.xy*vec2(.14,.72);
   vec3 bands = vec3(field(uv+.94*shift),field(uv+shift),field(uv+1.06*shift));
 
-  float edge = exp(-inset*44./radius);
+  float edge = exp(-inset*54./radius);
   float fresnel = .04+.96*pow(1.-normal.z,5.);
   float light = dot(normal.xy,normalize(vec2(-.97+center*.19,.82)));
   float glint = pow(abs(light),7.);
-  vec3 tint = mix(vec3(.79,.88,1.),vec3(1.),glint);
-  float alpha = min(.94,.004+edge*(.14+.59*abs(light))+fresnel*.38+glint*.55
-                        +bands.g*(.032+press*.022+bend*.105));
+  vec3 tint = mix(vec3(.96,.98,1.),vec3(1.),glint);
+  float alpha = min(.94,.004+edge*(.17+.65*abs(light))+fresnel*.19+glint*.54
+                        +bands.g*(.005+press*.004+bend*.155));
   vec3 rgb = tint + (bands-bands.g)*.55;
   outPixel = vec4(clamp(rgb,0.,1.)*alpha,alpha)*mask;
 }`;
@@ -54,7 +54,8 @@ export function glass(lens, invalidate) {
     powerPreference:'low-power',failIfMajorPerformanceCaveat:true
   });
   if(!gl) return null;
-  let program, size, center, press, mode, lost, slow=0, last=0, degraded=false, lastX, lastPress;
+  let cssWidth=0,cssHeight=0;
+  let program, size, center, press, mode, lost, slow=0, degraded=false, lastX, lastPress;
   function compile(kind,source) {
     const shader=gl.createShader(kind);
     gl.shaderSource(shader,source);
@@ -77,16 +78,17 @@ export function glass(lens, invalidate) {
     center=gl.getUniformLocation(program,'center');
     press=gl.getUniformLocation(program,'press');
   }
-  function resize(quality) {
+  function resize(quality,width=cssWidth,height=cssHeight) {
+    cssWidth=width;cssHeight=height;
     mode=quality;
     lastX=undefined;
-    const enabled=!!program && !lost && mode!=='low' && !(mode==='auto' && degraded);
+    const enabled=!!program && !lost && mode!=='low' && width>0 && height>0;
     canvas.style.display=enabled?'block':'none';
     lens.toggleAttribute('data-live',enabled);
     if(!enabled) return;
-    const ratio=Math.min(devicePixelRatio, mode==='high'?3:mode==='balanced'?1.5:2);
-    const w=Math.round(lens.offsetWidth*ratio);
-    const h=Math.round(lens.offsetHeight*ratio);
+    const ratio=Math.min(devicePixelRatio, mode==='high'?3:mode==='balanced'?1.5:degraded?1.25:2);
+    const w=Math.round(width*ratio);
+    const h=Math.round(height*ratio);
     if(w!==canvas.width || h!==canvas.height) {
       canvas.width=w;
       canvas.height=h;
@@ -94,23 +96,18 @@ export function glass(lens, invalidate) {
     gl.viewport(0,0,w,h);
     gl.uniform2f(size,w,h);
   }
-  function render(x,down) {
-    if(!program || lost || mode==='low' || (mode==='auto' && degraded)) return;
-    if(mode==='auto') {
-      // Ignore gaps between gestures. Avoid extra layout reads on the hot path.
-      const now=performance.now();
-      const elapsed=now-last;
-      if(elapsed>25 && elapsed<100) slow++;
-      else if(elapsed<=25) slow=Math.max(0,slow-.2);
-      last=now;
-      if(slow>=6) {
+  function render(x,down,dt) {
+    if(!program || lost || mode==='low' || !cssWidth) return;
+    if(mode==='auto' && !degraded) {
+      // Only consecutive animation frames count, not the gap between taps.
+      slow=dt>.025?slow+1:Math.max(0,slow-.5);
+      if(slow>=6){
         degraded=true;
         resize(mode);
-        return;
       }
     }
     // Illumination changes slowly. Compositing the transform is independent.
-    if(lastPress===down && Math.abs(lastX-x)<(mode==='high' ? .035 : .09)) return;
+    if(lastPress===down && Math.abs(lastX-x)<(mode==='high' ? .035 : degraded&&mode==='auto' ? .16 : .085)) return;
     lastX=x;
     lastPress=down;
     gl.uniform1f(center,x);

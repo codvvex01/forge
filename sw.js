@@ -1,4 +1,4 @@
-const VERSION='cfef172cd569a236'
+const VERSION='01eca281b7215b0a'
 const FILES=[
   "OFL.txt",
   "alert.wav",
@@ -35,6 +35,7 @@ const FILES=[
   "nav.js",
   "optics.js",
   "profile.js",
+  "recovery.webp",
   "solver.js",
   "stats.js",
   "tools.js",

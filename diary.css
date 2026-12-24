@@ -80,9 +80,9 @@ dialog.dj-view {
 .dj-choice label:focus-within .dj-selection { outline:2px solid #bee0ff; outline-offset:-2px }
 .diary{width:min(100%,744px);margin:auto}
 .diary header{min-height:44px}
-.dj-tabs,.dj-view .tabs{gap:4px;padding:4px;margin:20px auto 12px;max-width:470px;background:linear-gradient(140deg,#ffffff0b,transparent 58%,#ffffff07);box-shadow:inset 0 1px 5px #fff1;isolation:isolate}
+.dj-tabs,.dj-view .tabs{gap:4px;padding:4px;margin:20px auto 12px;max-width:470px;background:var(--surface);box-shadow:inset 0 1px 5px #fff1;isolation:isolate}
 .dj-tabs button,.dj-view .tabs button{display:flex;align-items:center;justify-content:center;gap:8px;font-size:.94rem;font-weight:550;letter-spacing:-.03em}
-.dj-tabs button.active,.dj-view .tabs button.active{color:#ff8045;background:radial-gradient(ellipse 52% 120% at 15% -40%,#ffffff2b,transparent),linear-gradient(156deg,#ff783011,transparent 60%,#ff7b3016);box-shadow:inset 0 1px 2px #ffffff38,inset 0 -1px 3px #ffffff16}
+.dj-tabs button.active,.dj-view .tabs button.active{color:#ff8045;background:var(--surface);box-shadow:inset 0 1px 2px #ffffff38,inset 0 -1px 3px #ffffff16}
 .dj-tabs .active::before,.dj-view .tabs .active::before{background:linear-gradient(128deg,#ff9e6966,#ffebd4aa 14%,#fff2 24%,#ffffff0d 62%,#ffad745c 96%)}
 .dj-empty{padding:clamp(24px,6vh,60px) 0 26px;animation:dj-in calc(.28s * var(--motion)) ease-out}
 .dj-art{display:block;width:min(78%,272px);height:auto;margin:0 auto 24px}
@@ -114,6 +114,6 @@ dialog.dj-view {
 .dj-view .dj-tools{padding:5px 8px;max-width:420px;gap:0;justify-content:space-between}
 .dj-tools .circle{background:none;box-shadow:none}.dj-tools .circle::before{display:none}.dj-tools .dj-edit,.dj-tools .dj-export{color:var(--accent)}
 .dj-meta b{font-size:.95rem;font-weight:590}.dj-view .dj-note{color:var(--muted);font-size:.85rem}
-.dj-split span{color:white;background:#08080999;border:1px solid #fff9;backdrop-filter:blur(4px)}
+.dj-split span{color:white;background:var(--surface),#0002;text-shadow:0 1px 3px #000;border:1px solid #fff8;backdrop-filter:blur(.5px)}
 @media(max-height:650px){.dj-art{max-width:180px;margin-bottom:14px}.dj-empty{padding:12px 0 16px}.dj-tabs{margin-top:14px}}
 @media(max-width:359px){.dj-tools output{min-width:42px;font-size:.8rem}.dj-view .dj-tools{padding-inline:3px}.dj-view .tabs button{font-size:.8rem}.dj-tabs button{font-size:.83rem}}

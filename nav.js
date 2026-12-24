@@ -52,7 +52,7 @@ export function initNav(element,onChange) {
     const dt=previous ? Math.min(.05,Math.max(.001,(now-previous)/1000)) : .012;
     previous=now;
     let moving=false;
-    if(drag?.held) {
+    if(drag?.moving) {
       // Direct manipulation has no positional lag. Only the shape trails.
       center.v=Math.min(8,Math.max(-8,(drag.to-center.x)/dt));
       center.x=drag.to;
@@ -69,16 +69,16 @@ export function initNav(element,onChange) {
       center.x=selected;
       center.v=0;
     }
-    const stretch=Math.min(.09,Math.abs(center.v)*.009);
-    const shaping=spring(elastic,stretch+(drag ? .032:0),dt,38,24);
+    const stretch=Math.min(.08,Math.abs(center.v)*.009);
+    const shaping=spring(elastic,stretch+(drag?.held ? .035 : drag ? .018:0),dt,38,24);
     if(amount && (moving || shaping)) schedule();
     else previous=0;
     const x=Math.max(-.027,Math.min(4.027,center.x));
     const wide=Math.max(0,1-Math.abs(x-1))*.16;
     const sx=1+wide+amount*elastic.x;
-    const sy=1+amount*((drag ? .063:0)-elastic.x*.48);
+    const sy=1+amount*((drag?.held ? .06:drag ? .035:0)-elastic.x*.48);
     lens.style.transform=`translate3d(${100*x}%,0,0) scale(${sx},${sy})`;
-    optics?.render(x,!!drag);
+    optics?.render(x,!!drag,dt);
   }
   function select(index) {
     if(!buttons[index]) return;
@@ -92,8 +92,11 @@ export function initNav(element,onChange) {
     rail.removeAttribute('data-dragging');
     if(hover!==-1) buttons[hover].removeAttribute('data-hover');
     hover=-1;
-    selected=index;
-    buttons.forEach((b,i)=> i===index ? b.setAttribute('aria-current','page') : b.removeAttribute('aria-current'));
+    if(index!==selected || !buttons[index].hasAttribute('aria-current')){
+      buttons[selected].removeAttribute('aria-current');
+      selected=index;
+      buttons[index].setAttribute('aria-current','page');
+    }
     schedule();
   }
   function activate(i) {
@@ -106,35 +109,64 @@ export function initNav(element,onChange) {
   function cancel() {
     if(drag) select(selected);
   }
+  // Pointerup commits once. Native keyboard and accessibility clicks can
+  // activate a button without a pointer sequence. Ignore the compatibility
+  // click following a physical release (including a cancelled drag).
+  let suppressClick=false;
   element.addEventListener('pointerdown', e=>{
-    if(drag || !e.isPrimary || e.button!==0) return;
+    if(!e.isPrimary || e.button!==0) return;
+    if(drag)cancel();
+    suppressClick=false;
     const box=rail.getBoundingClientRect();
-    drag={id:e.pointerId,left:box.left,step:box.width/5,start:e.clientX};
-    drag.to=position(e.clientX);
-    drag.hold=setTimeout(()=>{drag.held=true;schedule()},150);
-    element.setPointerCapture(e.pointerId);
+    const button=e.target.closest('button');
+    const startTab=button ? +button.dataset.tab : bound(Math.floor((e.clientX-box.left)*5/box.width));
+    const input=drag={id:e.pointerId,left:box.left,step:box.width/5,start:e.clientX,tab:startTab,to:startTab,held:false,moving:false};
+    input.hold=setTimeout(()=>{
+      if(drag===input){input.held=true;schedule()}
+    },160);
     lens.setAttribute('data-pressed','');
     schedule();
   });
-  element.addEventListener('pointermove', e=>{
-    if(e.pointerId!==drag?.id) return;
-    if(Math.abs(e.clientX-drag.start)>2) drag.held=true;
+  // Leave native taps on the original button. Transfer capture to the
+  // panel only after a deliberate horizontal movement.
+  function move(e) {
+    if(e.pointerId!==drag?.id)return;
+    const dx=e.clientX-drag.start;
+    if(!drag.moving){
+      if(Math.abs(dx)<(drag.held?4:8))return;
+      drag.moving=true;
+      if(e.type==='pointermove' && !element.hasPointerCapture(e.pointerId)){
+        try{element.setPointerCapture(e.pointerId)}catch{/* window still receives in-page events */}
+      }
+    }
     drag.to=position(e.clientX);
     schedule();
-  });
-  element.addEventListener('pointerup', e=>{
-    if(e.pointerId===drag?.id) activate(Math.round(position(e.clientX)));
-  });
-  for(const type of ['pointercancel','lostpointercapture']) {
-    element.addEventListener(type,e=>{if(e.pointerId===drag?.id) cancel()});
   }
+  window.addEventListener('pointermove',move,{passive:true,capture:true});
+  window.addEventListener('pointerup',e=>{
+    if(e.pointerId!==drag?.id)return;
+    move(e);
+    const target=drag.moving?Math.round(drag.to):drag.tab;
+    suppressClick=true;
+    if((drag.held||drag.moving) && target===selected)cancel();
+    else activate(target);
+  },true);
+  window.addEventListener('pointercancel',e=>{
+    if(e.pointerId===drag?.id){suppressClick=true;cancel()}
+  },true);
+  element.addEventListener('lostpointercapture',e=>{
+    // Touch starts with implicit capture on a child. That child loses
+    // capture when we promote a tap to a drag, which is not cancellation.
+    if(e.target===element && e.pointerId===drag?.id){suppressClick=true;cancel()}
+  });
   element.addEventListener('contextmenu', e=>e.preventDefault());
   element.addEventListener('click', e=>{
     const button=e.target.closest('button');
-    if(!e.detail && button) activate(+button.dataset.tab);
+    if(suppressClick && e.detail){suppressClick=false;return}
+    if(button && !drag)activate(+button.dataset.tab);
   });
   element.addEventListener('keydown', e=>{
-    if(e.key==='Escape') cancel();
+    if(e.key==='Escape' && drag){suppressClick=true;cancel()}
     if(e.key==='ArrowRight' || e.key==='ArrowLeft') {
       e.preventDefault();
       buttons[(+e.target.dataset.tab+(e.key==='ArrowRight'?1:4))%5].focus();
@@ -146,17 +178,23 @@ export function initNav(element,onChange) {
     else schedule();
   });
   const root=document.documentElement;
+  let lensWidth=0,lensHeight=0;
+  new ResizeObserver(([entry])=>{
+    lensWidth=entry.contentRect.width;lensHeight=entry.contentRect.height;
+    optics?.resize(quality,lensWidth,lensHeight);schedule();
+  }).observe(lens);
   async function settings(){
     amount=motionQuery.matches ? 0 : Number(getComputedStyle(root).getPropertyValue('--motion').trim() || 1);
     quality=root.dataset.quality || 'auto';
     if(mapsAvailable && quality!=='low' && !removeMaps) {
-      const clearBody=installMap(body,'forge-nav-body',6,7);
-      const clearLens=installMap(lens,'forge-nav-lens',10,11);
+      const clearBody=installMap(body,'forge-nav-body',6,8);
+      const clearLens=installMap(lens,'forge-nav-lens',9,12);
+      const timer=document.getElementById('mini')
+      const clearTimer=timer&&installMap(timer,'forge-mini',6,7)
       removeMaps=()=>{
         clearBody();
         clearLens();
-        body.style.removeProperty('--map');
-        lens.style.removeProperty('--map');
+        clearTimer?.();
       };
     } else if(quality==='low' && removeMaps) {
       removeMaps();
@@ -171,13 +209,25 @@ export function initNav(element,onChange) {
         // The CSS rim and refraction maps do not depend on WebGL.
       }
     }
-    optics?.resize(quality);
+    optics?.resize(quality,lensWidth,lensHeight);
     schedule();
   }
-  new MutationObserver(settings).observe(root,{attributes:true,attributeFilter:['data-quality','style']});
-  new ResizeObserver(()=>{cancel();optics?.resize(quality);schedule()}).observe(rail);
+  new MutationObserver(()=>{
+    if(quality!==root.dataset.quality)settings();
+    else{
+      amount=motionQuery.matches ? 0 : Number(root.style.getPropertyValue('--motion')||1);
+      schedule();
+    }
+  }).observe(root,{attributes:true,attributeFilter:['data-quality','style']});
+  let railWidth;
+  new ResizeObserver(([entry])=>{
+    const width=entry.contentRect.width;
+    if(railWidth!=null && Math.abs(railWidth-width)>1)cancel();
+    railWidth=width;
+    schedule();
+  }).observe(rail);
   motionQuery.addEventListener('change',settings);
-  window.addEventListener('resize',()=>{cancel();optics?.resize(quality);schedule()});
+
   settings();
   select(0);
   return select;
