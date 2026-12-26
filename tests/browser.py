@@ -10,6 +10,20 @@ from playwright.sync_api import sync_playwright, expect
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        # Serve the production subpath. Simulate an edge with stale home.js
+        # at the old URL, even for a brand new browser profile.
+        if not self.path.startswith('/kagirov/'):
+            return self.send_error(404)
+        self.path = self.path[len('/kagirov'):]
+        if self.path == '/home.js':
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/javascript')
+            self.end_headers()
+            self.wfile.write(b'export function home(el){el.innerHTML="<button id=cal></button>"}')
+            return
+        super().do_GET()
+
     def log_message(self, *args):
         pass
 
@@ -17,7 +31,8 @@ class Handler(SimpleHTTPRequestHandler):
 os.chdir(Path(__file__).resolve().parents[1])
 server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}'
+origin = f'http://127.0.0.1:{server.server_port}'
+url = origin + '/kagirov/'
 worker = 'https://kgrv-ai.kagirovvv768.workers.dev/v1/'
 status = dict(active=True, expires_at=None, requests_today=2, limits={'requests_per_day': 12})
 models = [dict(id='claude-sonnet-5', efforts=['high', 'extra']), dict(id='gpt-6-luna', efforts=[]), dict(id='other')]
@@ -50,7 +65,7 @@ const x = '<img src=x onerror=alert(1)>'
 def mock(route):
     req = route.request
     path = req.url[len(worker):]
-    headers = {'Access-Control-Allow-Origin': url, 'Access-Control-Allow-Headers': 'Authorization,Content-Type',
+    headers = {'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Authorization,Content-Type',
                'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Cache-Control': 'no-store'}
     if req.method == 'OPTIONS':
         return route.fulfill(status=204, headers=headers)
@@ -95,9 +110,21 @@ def exercise(page):
         if selector.startswith('.aiComposer'):
             expect(loc('dialog#confirm[open],dialog#sheet[open]')).to_have_count(0)
         page.fill(selector, value)
-    page.wait_for_selector('#cal')
-    page.evaluate('navigator.serviceWorker.ready')
+    def check_header():
+        page.wait_for_selector('#cal')
+        buttons = loc('.home header .row button')
+        assert buttons.evaluate_all("bs=>bs.map(b=>b.getAttribute('aria-label'))") == ['Календарь', 'Claude', 'ChatGPT']
+        for key in ['claude', 'chatgpt']:
+            logo = loc(f'[data-ai={key}] img')
+            expect(logo).to_be_visible()
+            logo.evaluate('el=>el.decode()')
+            click(f'[data-ai={key}]')
+            expect(loc('#aiSpace[open] [name=promo]')).to_be_visible()
+            click('[data-action=back]')
+    check_header()
+    assert page.evaluate('async()=> (await navigator.serviceWorker.ready).scope') == url
     page.reload()
+    check_header()
     assert page.evaluate('!!navigator.serviceWorker.controller')
     assert loc('#nav .nav-lens').is_visible()
     for i, title in enumerate(['Тренировки', 'Прогресс', 'Дневник', 'Профиль'], 1):

@@ -1,4 +1,4 @@
-const VERSION='kgrv-ai-2'
+const VERSION='kgrv-ai-3'
 const FILES=[
   "ai/api.js",
   "ai/chat.css",
@@ -17,6 +17,7 @@ const FILES=[
   "OFL.txt",
   "alert.wav",
   "app.js",
+  "appearance.js",
   "apple-touch-icon.png",
   "backup.js",
   "bar.svg",
@@ -61,10 +62,21 @@ const FILES=[
 const ROOT=self.registration.scope
 const PREFIX='forge:'+ROOT+':'
 const CACHE=PREFIX+VERSION
-// Only activate after old controlled clients close, including any running session.
-self.addEventListener('install',event=>event.waitUntil(
- caches.open(CACHE).then(cache=>cache.addAll(FILES.map(f=>new Request(new URL(f,ROOT),{cache:'reload'}))))
-))
+// A new CacheStorage name alone does not invalidate shared HTTP caches.
+// Keep the request and lookup keys identical for the lifetime of a release.
+function asset(path){
+ const url=new URL(path,ROOT)
+ if(/\.(html|js|css)$/.test(path))url.searchParams.set('v',VERSION)
+ return url.href
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE)
+ await cache.addAll(FILES.map(f=>new Request(asset(f),{cache:'reload'})))
+ const index=await cache.match(asset('index.html'))
+ if(!(await index.text()).includes('./app.js?v='+VERSION+'"'))throw Error('Несовместимая версия страницы')
+ // Take over on the next navigation without reloading any active workout.
+ await self.skipWaiting()
+})()))
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(PREFIX)&&key!==CACHE)await caches.delete(key)
  await self.clients.claim()
@@ -76,7 +88,7 @@ self.addEventListener('fetch',event=>{
  if(!FILES.includes(path))return
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE)
-  const hit=await cache.match(new URL(path,ROOT).href)
+  const hit=await cache.match(asset(path))
   if(!hit)return fetch(req)
   const range=req.headers.get('Range')?.match(/^bytes=(\d+)-(\d*)$/)
   if(range){

@@ -1,5 +1,5 @@
 import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js'
-import {apply} from './app.js'
+import {apply} from './appearance.js'
 import {resizePhoto} from './diary.js'
 import {exportBackup,importBackup,rollback,wipe} from './backup.js'
 import {pickers,fillRange} from './controls.js'
