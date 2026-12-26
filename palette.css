@@ -5,7 +5,7 @@ html[data-light] .heroArt{mask-image:radial-gradient(ellipse at 63% 55%,black 23
 html[data-rescue] #app #colors,html[data-rescue] #nav [data-tab="4"] span{
  background:#060608;color:white;border-radius:12px;box-shadow:0 0 0 3px #060608;text-shadow:none;-webkit-text-stroke:0
 }
-html[data-paint~="accent"],html[data-paint~="accent"] #aiSpace[data-assistant]{--accent:var(--p-accent)}
+html[data-paint~="accent"],html[data-paint~="accent"] #aiSpace[data-assistant]{--accent:var(--p-accent);--tint:var(--ui-tintRGB)}
 html[data-paint~="line"]{--line:var(--p-line)}
 html[data-paint~="muted"]{--muted:var(--p-muted)}
 html[data-paint~="success"]{--green:var(--p-success)}
@@ -32,14 +32,11 @@ html[data-paint~="heading"] :is(#app,#sheet,#confirm,#aiSpace,.dj-view) :is(h1,h
 html[data-paint~="number"] :is(.tr-totals strong,.tr-daynum,.week button:not(.chosen) b,.tr-fraction b,.dj-values b,.tr-resultline b,.tr-target strong,.monthly b),
 html[data-paint~="number"] #app .tr-step input{color:var(--p-number)}
 html[data-paint~="icon"] :is(#app,#sheet,#aiSpace,.dj-view) :is(button:not(.primary,[data-action=send],[data-action=stop]),.setting,.tr-rest) > svg:not([viewBox="0 0 80 80"]){color:var(--p-icon)}
-html[data-paint~="icon"] #nav button:not([aria-current],[data-hover]) svg{color:var(--p-icon)}
 html[data-paint~="accent2"] #app :is(.setting .pick,.setting input[type=number],.filter:last-child .pick,.tr-rest .tr-text,.tr-tags span,.tr-details summary,.dj-extra){color:var(--p-accent2)}
 html[data-paint~="link"] :is(#app,#aiSpace,#sheet) :is(a,.aiLink,.tr-details summary,.dj-more,.tr-archive,.dj-edit){color:var(--p-link)}
-html[data-paint~="inactive"] :is(#nav,.tabs button:not(.active),.tr-skip,.aiActions button,button:disabled){color:var(--p-inactive)}
-html[data-paint~="active"] #nav{--n-accent:var(--p-active)}
 html[data-paint~="active"] :is(#app,#sheet,#aiSpace) :is(.tabs .active,.tr-today .tr-daynum,.tr-current,.chosen span,[aria-pressed=true]){color:var(--p-active)}
 html[data-paint~="active"] .week .chosen b{background:var(--p-active)}
-html[data-paint~="selected"] :is(#app,#sheet,#aiSpace) :is(.tabs .active,.tr-current,.choices [aria-pressed=true],.selectedDate,.aiResults [aria-selected=true]){background:var(--p-selected)}
+html[data-paint~="selected"] :is(#app,#sheet,#aiSpace,.dj-view) :is(.tabs .active,.tr-current,.choices [aria-pressed=true],.selectedDate,.aiResults [aria-selected=true]){background:var(--p-selected)}
 html[data-paint~="accent"] :is(#app,#aiSpace,#sheet) ::selection{background:var(--p-selected,var(--accent))}
 html[data-paint~="button"] :is(#app,#sheet,#confirm,#aiSpace,.dj-view) :is(.btn.primary,.resumeIcon,.aiComposer button:not([data-action=attach])){background:var(--p-button)}
 html[data-paint~="onButton"] :is(#app,#sheet,#confirm,#aiSpace,.dj-view) :is(.btn.primary,.resumeIcon,.week .chosen b,.aiComposer button:not([data-action=attach])){color:var(--p-onButton)}
@@ -65,23 +62,16 @@ html[data-paint~="error"] :is(#app,#sheet,#aiSpace,#confirm) :is(.danger,.danger
 html[data-paint~="error"] #notice[data-kind=error]{background:var(--p-error)}
 html[data-paint~="success"] #notice[data-kind=success]{background:var(--p-success)}
 html[data-light] :is(#aiSpace,.aiLaunch) img[src*="openai.svg"]{filter:invert(1)}
-html[data-light] #nav button :is(span,svg){background:none;-webkit-text-stroke:0;text-shadow:none;filter:none}
 
 /* Composite tint and rim above the existing refraction, without touching its maps. */
 html:is([data-paint~="glassTint"],[data-paint~="glassAlpha"]) :is(#app,#aiSpace,#sheet,#confirm) :is(.glass,.circle,.btn:not(.primary),.tabs:not(.periods)){
  background-color:color-mix(in srgb,var(--p-glassTint,white) calc(100% - var(--p-glassAlpha,.95)*100%),transparent)
 }
-html:is([data-paint~="dock"],[data-paint~="glassTint"]) #nav .nav-shell{
- background-color:color-mix(in srgb,var(--p-glassTint,black) calc(100% - var(--p-dock,.9)*100%),transparent)
-}
-html[data-paint~="lens"] #nav .nav-lens{background-color:var(--p-lens)}
 html:is([data-paint~="gleam"],[data-paint~="rim"],[data-paint~="shine"]){
  --p-edge:linear-gradient(145deg,var(--p-rim,#ffffff55),var(--p-gleam,white) 15%,transparent 39%,var(--p-rim,#ffffff55) 78%,var(--p-gleam,white));
  --glint:var(--p-edge)
 }
 html[data-paint~="shine"] :is(#app,#sheet,#aiSpace,#confirm) :is(.glass,.btn:not(.primary),.circle,.tabs)::before{opacity:var(--p-shine)}
-html:is([data-paint~="gleam"],[data-paint~="rim"],[data-paint~="shine"]) #nav :is(.nav-shell,.nav-lens)::after{background:var(--p-edge)}
-html[data-paint~="shine"] #nav :is(.nav-shell,.nav-lens)::after{opacity:var(--p-shine)}
 html:is([data-paint~="halo"],[data-paint~="glow"]) :is(#nav,.aiPlan,.aiComposer,.shortcuts,.btn.primary){
  box-shadow:0 4px 16px var(--p-shadow,#0003),0 0 calc(32px * var(--p-halo,.32)) color-mix(in srgb,var(--p-glow,var(--accent)) calc(75% * var(--p-halo,.32)),transparent)
 }
@@ -97,3 +87,130 @@ html[data-light] .aiCode :is(.hljs-string,.hljs-built_in){color:#136632}
 html[data-light] .aiCode .hljs-comment{color:#555962}
 html[data-light] .aiCode :is(.hljs-title,.hljs-type){color:#732a90}
 html[data-light] #notice:is([data-kind=error],[data-kind=success]){color:white}
+
+/* Only the stationary shell blurs the page. The moving lens keeps the
+   original displacement map, transform, spring and pointer handling. */
+html[data-paint] #nav{
+ --n-accent:var(--ui-active);
+ --density:calc(100% - var(--p-dock,.76)*76%);
+ --blur:calc(5px + var(--p-dock,.76)*4px);
+ --edge-light:var(--p-gleam,var(--ui-highlight));
+ --edge-rim:var(--p-rim,var(--ui-rim));
+ color:var(--ui-nav)
+}
+html[data-light] #nav{--density:calc(100% - var(--p-dock,.55)*68%)}
+html[data-paint] #nav .nav-shell{
+ background:linear-gradient(165deg,color-mix(in srgb,var(--edge-light) 14%,transparent),transparent 16% 85%,color-mix(in srgb,var(--edge-rim) 16%,transparent)),
+  color-mix(in srgb,var(--ui-dock) var(--density),transparent);
+ -webkit-backdrop-filter:blur(var(--blur)) saturate(135%);
+ backdrop-filter:blur(var(--blur)) saturate(135%) var(--map,contrast(1));
+}
+html[data-paint] #nav .nav-shell::after{
+ background:linear-gradient(154deg,var(--edge-rim),var(--edge-light) 12%,transparent 42%,var(--edge-rim) 74%,var(--edge-light));
+ opacity:var(--p-shine,calc(.62 + .38 * var(--glass,.9)))
+}
+html[data-paint] #nav .nav-lens{
+ background:linear-gradient(155deg,color-mix(in srgb,var(--edge-light) 14%,transparent),transparent 22% 78%,color-mix(in srgb,var(--ui-tint) 5%,transparent)),var(--ui-lens);
+ box-shadow:inset 0 1px 2px var(--edge-rim),0 1px 3px var(--p-shadow,#0002),0 0 calc(21px * var(--p-halo,.22)) var(--ui-glow)
+}
+html[data-paint] #nav .nav-lens::after{
+ background:linear-gradient(145deg,var(--edge-rim),var(--edge-light) 16%,transparent 42%,var(--edge-rim) 74%,var(--edge-light));
+ opacity:var(--p-shine,calc(.35 + .5 * var(--glass,.9)))
+}
+html[data-paint] #nav .nav-lens[data-live]::after{opacity:calc(var(--p-shine,.73)*.56)}
+html[data-paint] #nav .nav-lens[data-pressed]::after{opacity:calc(var(--p-shine,.73)*1.04)}
+html[data-paint] #nav canvas{opacity:calc(var(--glass,.9) * var(--p-shine,1))}
+html[data-paint] #nav button{text-shadow:none}
+html[data-paint] #nav button :is(span,svg){background:none;-webkit-text-stroke:0;text-shadow:none;filter:none}
+html[data-paint] #nav button:not([aria-current],[data-hover]) svg{color:var(--ui-navIcon)}
+html[data-paint] #nav button:focus-visible{outline-color:var(--ui-active)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ html[data-paint] #nav .nav-shell{--density:calc(100% - var(--p-dock,.55)*19%)}
+}
+
+/* Range tracks share one geometry. The photo comparison overlay is a
+   transparent hit target with a separate visible handle. */
+html[data-paint] input[type=range]:not(.dj-overlay input){
+ --fill:var(--range,var(--ui-track));--base:var(--range-bg,var(--ui-card));
+ --rail:color-mix(in srgb,var(--range-ink,var(--ui-onCard)) 29%,var(--base));
+ --bar:linear-gradient(90deg,var(--fill) var(--value,0%),var(--rail) var(--value,0%));
+ --rim:var(--base);--handle:var(--fill);--scale:1;
+ --relief:0 0 0 1px var(--fill),0 2px 6px var(--p-shadow,#0004);
+ -webkit-appearance:none;appearance:none;accent-color:var(--fill)
+}
+html[data-paint] :is(#app .plot,#sheet) input[type=range]{--range:var(--ui-editorTrack);--range-bg:var(--ui-editor);--range-ink:var(--ui-ink)}
+html[data-paint] input[type=range]:not(.dj-overlay input):active{--scale:1.12;--relief:0 0 0 1px var(--fill),0 0 0 6px color-mix(in srgb,var(--fill) 16%,transparent)}
+html[data-paint] input[type=range]::-webkit-slider-runnable-track{background:var(--bar);box-shadow:0 0 0 1px color-mix(in srgb,var(--rail) 38%,transparent)}
+html[data-paint] input[type=range]::-moz-range-track{background:var(--bar);box-shadow:0 0 0 1px color-mix(in srgb,var(--rail) 38%,transparent)}
+html[data-paint] input[type=range]::-moz-range-progress{background:transparent}
+html[data-paint] input[type=range]::-webkit-slider-thumb{
+ box-sizing:border-box;background:var(--handle);border:3px solid var(--rim);box-shadow:var(--relief);
+ transform:scale(var(--scale));transition:transform calc(.14s * var(--motion)) var(--ease)
+}
+html[data-paint] input[type=range]::-moz-range-thumb{
+ box-sizing:border-box;background:var(--handle);border:3px solid var(--rim);box-shadow:var(--relief);
+ transform:scale(var(--scale));transition:transform calc(.14s * var(--motion)) var(--ease)
+}
+
+/* Shared controls, including top-layer dialogs and dynamically created views. */
+html[data-paint]{color-scheme:var(--ui-scheme)}
+html[data-paint] :focus-visible{outline-color:var(--ui-action)}
+html[data-paint] :is(#app,#sheet,#confirm,#aiSpace,.dj-view) :is(input,textarea,select):focus{border-color:var(--ui-action)}
+html[data-paint] select{
+ background-image:linear-gradient(45deg,transparent 50%,var(--ui-icon) 50%),linear-gradient(135deg,var(--ui-icon) 50%,transparent 50%);
+ background-size:5px 5px;background-position:right 16px center,right 11px center
+}
+html[data-paint] option{color:var(--p-text,var(--ui-ink));background:var(--p-menu,var(--ui-editor))}
+html[data-paint] .pref input:not(:checked){background:color-mix(in srgb,var(--ui-onCard) 32%,var(--ui-card))}
+html[data-paint] .pref input::before{background:var(--ui-card);box-shadow:0 0 0 1px var(--ui-onCard)}
+html[data-paint] .pref input:checked::before{background:var(--ui-toggleInk)}
+html[data-paint~="inactive"] :is(.tabs button:not(.active),.tr-skip,.aiActions button,button:disabled){color:var(--p-inactive)}
+html[data-paint] :is(.tabs,.dj-tabs,.periods.tabs) .active::before{background:linear-gradient(125deg,var(--ui-highlight),transparent 40%,var(--p-active,var(--accent)))}
+html[data-paint~="active"] .dj-view .tabs button.active{color:var(--p-active)}
+html[data-paint~="accent"] :is(.week [data-mark="Перенесено"],.schedule .monthly button:active b){background:var(--p-selected)}
+html[data-paint~="error"] .week [data-mark="Пропущено"]{background:var(--p-error)}
+html[data-paint~="accent"] #avatar{
+ color:var(--p-accent2);background:radial-gradient(ellipse at 70% 10%,var(--p-selected),transparent 65%),var(--ui-card);
+ box-shadow:inset 0 0 0 1px var(--p-border,var(--p-selected)),inset 0 1px 3px var(--ui-highlight)
+}
+html[data-paint~="icon"] #app :is(.following,.statTitle,.latest,.dj-entry,.dj-empty)>svg{color:var(--p-icon)}
+html[data-paint~="record"] #app .latest>svg:first-child{color:var(--p-record)}
+html[data-paint~="progress"] .weekRing circle:first-child{stroke:color-mix(in srgb,var(--p-progress) 24%,var(--ui-bg))}
+html[data-paint~="number"] #app :is(.dj-values b,.tr-step input,.tr-rest input,.tr-resultline b){color:var(--p-number)}
+html[data-paint~="secondary"] #app .tr-moving{box-shadow:0 16px 26px var(--p-shadow,#0008),0 0 0 8px var(--p-secondary)}
+html[data-paint~="selected"] .tr-tags span{background:var(--p-selected)}
+html[data-paint~="line"] :is(.tr-panel,.tr-item:has(.tr-fields),.tr .panel){border-color:var(--p-line)}
+html[data-paint~="line"] .tr-progress i:not(.tr-done,.tr-now,.tr-skip){background:var(--p-line)}
+html[data-paint~="muted"] :is(.tr-set:not(.success,.tr-current),.tr-ex .tr-resultline,.dj-selection small){color:var(--p-muted)}
+html[data-paint~="success"] .tr-set.success{background:color-mix(in srgb,var(--p-success) 8%,transparent);border-color:var(--p-success)}
+html[data-light] .tr-program .tr-icon{filter:none}
+html[data-paint~="timer"] #app .tr-rest .tr-text{color:var(--p-timer)}
+html[data-paint] #mini button{background:var(--surface),var(--ui-card);box-shadow:inset 0 1px 2px var(--p-line,#8884);text-shadow:none}
+html[data-paint] .ring{background:conic-gradient(var(--p-timer,var(--accent)) var(--pos),var(--p-line,#8884) 0)}
+html[data-paint] .ring::after{background:repeating-conic-gradient(var(--p-border,#8888) 0deg 1deg,transparent 1deg 6deg)}
+html[data-paint~="accent"] .steel :is(i,span){--metal:var(--p-accent2);--plate-reflection:color-mix(in srgb,var(--metal) 40%,transparent)}
+html[data-paint~="accent"] .steel span::before,html[data-paint~="accent"] .steel span::after{
+ background:linear-gradient(color-mix(in srgb,var(--metal) 65%,black),var(--ui-highlight) 14%,var(--metal) 46%,color-mix(in srgb,var(--metal) 35%,black) 92%,var(--metal))
+}
+html[data-paint~="chart"] :is(#trend,.dj-graph) path[stroke-dasharray]{stroke:var(--p-line,#8885)}
+html[data-paint~="chart"] #trend>circle{fill:var(--ui-bg)}
+html[data-paint~="chart"] #trend #cursor path{stroke:var(--p-chart)}
+html[data-paint~="chart"] #cursor circle:first-of-type{fill:color-mix(in srgb,var(--p-chart) 26%,transparent)}
+html[data-paint~="chart"] .dj-graph g circle{stroke:var(--ui-bg)}
+html[data-paint~="chart"] .dj-graph g circle:first-child{fill:var(--p-accent2,var(--ui-ink))}
+html[data-paint~="stats"] .dj-stat>div:last-child:not(:only-child){color:var(--p-stats)}
+html[data-paint~="secondary"] :is(.dj-preview,.dj-view[open],.dj-tile,.dj-pair img){background-color:var(--p-secondary)}
+html[data-paint~="secondary"] .dj-view::backdrop{background:var(--p-secondary)}
+html[data-paint] .dj-selection{background:var(--ui-card);color:var(--ui-onCard)}
+html[data-paint] .dj-overlay .dj-split{background:var(--ui-button)}
+html[data-paint] .dj-split span{color:var(--ui-buttonInk);background:var(--ui-button);border-color:var(--ui-buttonInk);text-shadow:none}
+html[data-paint] #aiSpace :is(.aiGate,.aiScroll){scrollbar-color:var(--ui-muted) transparent}
+html[data-paint] #aiSpace .aiJump{background:var(--ui-card);color:var(--ui-onCard)}
+html[data-paint~="menu"] :is(.aiFileMenu,.aiContext) button:is(:active,:focus-visible){background:var(--p-selected,var(--p-field))}
+html[data-paint~="text"] .aiPreview{color:var(--p-text)}
+html[data-paint~="border"] :is(#sheet,#aiSpace) :is(.aiTable th,.aiTable td,.aiChip,.aiPlan,.aiCode){border-color:var(--p-border)}
+html[data-paint~="success"] #notice[data-kind=success]{color:var(--ui-successInk)}
+html[data-paint~="error"] #notice[data-kind=error]{color:var(--ui-errorInk)}
+html[data-paint~="accent"] :is(#app,#sheet,#aiSpace) :is(.eyebrow,.tr-kicker,.aiOffer h1 span,.aiPlan .eyebrow){color:var(--ui-action)}
+html[data-paint~="active"] #app .week .chosen b{color:var(--ui-activeInk)}
+html[data-paint~="active"] :is(#app,#sheet) :is(.tabs .active,.tr-today .tr-daynum,.tr-current,.chosen span,.choices [aria-pressed=true]){color:var(--ui-activeLabel)}

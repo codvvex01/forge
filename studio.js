@@ -1,6 +1,6 @@
 import {state,save,saveMedia,id,download,esc,icon,confirmBox} from './core.js'
 import {fillRange} from './controls.js'
-import {applyTheme,resolve,paint,sections,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js'
+import {applyTheme,resolve,paint,baseColors,sections,fields,groups,basic,defaultLook,validLook,presets,readTheme,labelOK,contrast} from './themes.js'
 import {picker} from './picker.js'
 import {toneNames,categories,events,standard,eventRule,validPattern,patterns,supportsVibration,updateVolume,stopSounds,stopPreview,vibrate,play,inspectSound,forgetSound} from './signals.js'
 
@@ -25,7 +25,7 @@ export async function openStudio(mode,finished){
  if(document.querySelector('#studio')||!document.querySelector('.preferences'))return
  const colors=mode==='colors',d=document.createElement('dialog'),settings=state.settings
  d.id='studio';d.setAttribute('aria-label',colors?'Внешний вид':'Звуки и уведомления')
- d.innerHTML=`<header><button aria-label="Назад">${icon('back',20)}</button><h2></h2><button data-reset>${colors?'Original':'Сбросить'}</button></header>
+ d.innerHTML=`<header><button aria-label="Назад">${icon('back',20)}</button><h2></h2><button data-reset>${colors?'К Original':'Сбросить'}</button></header>
  <div class="studioScroll"><div class="studioPreview" ${colors?'':'hidden'}></div><div class="studioBody"></div></div>
  <div class="advice" role="status" hidden></div>`
  const $=q=>d.querySelector(q),scroll=$('.studioScroll'),body=$('.studioBody'),preview=$('.studioPreview')
@@ -75,7 +75,8 @@ function appearance({d,$,body,preview,persist,tell,title,sub,scroll,settings}){
  const current=()=>look.current
  const layer=()=>zone==='global'?current().colors:(current().sections[zone]??={})
  const custom=()=>look.themes.find(t=>t.name===look.selected)
- const values=()=>resolve(current(),zone)
+ let resolved
+ const values=()=>resolved??=resolve(current(),zone)
  const value=k=>values()[k]??(k==='accent'&&zone==='claude'?'#f58b61':k==='accent'&&zone==='chatgpt'?'#f4f4f6':fields[k][1])
  function saveLook(){
   settings.look=look
@@ -87,6 +88,7 @@ function appearance({d,$,body,preview,persist,tell,title,sub,scroll,settings}){
   pendingColor=null;saveLook()
  }
  function change(key,v){
+  current().colors=baseColors(current().colors)
   if(v===undefined)delete layer()[key]
   else layer()[key]=v
   const user=custom()
@@ -95,8 +97,9 @@ function appearance({d,$,body,preview,persist,tell,title,sub,scroll,settings}){
   saveLook();display()
  }
  function display(){
+  resolved=null
   applyTheme(current())
-  const v=paint(preview,current(),zone)
+  const v=resolved=paint(preview,current(),zone)
   const bg=(zone==='training'?v.gym:['claude','chatgpt'].includes(zone)?v.chat:null)||value('bg')
   const card=v.card||'#0d0d0f',fg=value('text'),button=v.button||value('accent'),ink=value('onButton')
   preview.style.setProperty('--demo-bg',bg)
@@ -109,7 +112,7 @@ function appearance({d,$,body,preview,persist,tell,title,sub,scroll,settings}){
   warn.hidden=worst>=4.5
   warn.textContent='Низкий контраст · '+worst.toFixed(1)+' к 1. Рекомендуется от 4,5.'
   const selected=$('[data-current]')
-  if(selected)selected.textContent=look.selected||'Своя палитра'
+  if(selected)selected.textContent=look.selected==='Original'&&Object.keys(v).length?'Изменённая тема':look.selected||'Изменённая тема'
  }
  function sample(){
   preview.innerHTML=`<button class="mock" aria-label="Переключить пример">

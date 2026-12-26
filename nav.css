@@ -1,6 +1,6 @@
 #nav {
   --n-pad: 4px;
-  --n-accent: var(--accent,#ff692e);
+  --n-accent: var(--accent);
   position: fixed;
   inset: auto auto calc(var(--keyboard,0px) + env(safe-area-inset-bottom,0px) + 12px) 0;
   right:0;

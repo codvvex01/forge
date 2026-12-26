@@ -36,8 +36,8 @@ export function readTheme(text){
  if(!keysOnly(x,['format','version','name','theme'])||x.format!=='kgrv-theme'||x.version!==1||!labelOK(x.name)||!validTheme(x.theme))throw Error()
  return {name:x.name,theme:x.theme}
 }
-const dark=(bg,card,accent,text='#f6f7fb',onButton='#090b10')=>({
- colors:{bg,card,accent,text,onButton,secondary:card,menu:card,modal:card,muted:'#b3b6c0',field:'#ffffff0c'},sections:{}
+const dark=(bg,card,accent,text='#f6f7fb')=>({
+ colors:{bg,card,accent,text,secondary:card,menu:card,modal:card,muted:'#b3b6c0',field:'#ffffff0c'},sections:{}
 })
 export const presets={
  Original:blank(),AMOLED:dark('#000000','#000000','#ff753f','#ffffff'),
@@ -46,16 +46,101 @@ export const presets={
  Emerald:dark('#02100b','#0b221a','#4de3a1'),Violet:dark('#0e091a','#211731','#bd9aff'),
  Silver:dark('#0b0c0f','#191b20','#d2d7e2'),Gold:dark('#100d06','#211d12','#f6c766'),
  Light:{colors:{bg:'#f3f5f8',card:'#ffffff',secondary:'#e4e9f1',modal:'#ffffff',menu:'#ffffff',text:'#111621',heading:'#090d16',muted:'#515e70',hint:'#606978',
-  accent:'#ad3800',onButton:'#ffffff',field:'#111b2d0b',selected:'#ad38001c',line:'#141e3024',border:'#141e3033',bubble:'#dfe5ef',shadow:'#0b142013',
-  glassTint:'#ffffff',glassAlpha:58,dock:29,rim:'#8791a755',lens:'#ad380023',success:'#086341',error:'#b21829',warning:'#924400'},sections:{}}
+  accent:'#ad3800',field:'#111b2d0b',line:'#141e3024',border:'#141e3033',bubble:'#dfe5ef',shadow:'#0b142013',
+  glassTint:'#ffffff',glassAlpha:58,dock:29,success:'#086341',error:'#b21829',warning:'#924400'},sections:{}}
 }
 const parents={gym:'bg',chat:'bg',modal:'card',menu:'card',secondary:'card',heading:'text',number:'text',icon:'text',stats:'number',record:'success',inactive:'muted',hint:'muted',accent2:'accent',active:'accent',button:'accent',toggle:'accent',slider:'accent',progress:'accent',chart:'accent',timer:'accent2',watch:'accent',link:'accent2'}
+// Early Light copies stored the preset tint as a pair of literal overrides.
+// Resolve that exact preset signature without rewriting any saved theme.
+export function baseColors(colors){
+ const c={...colors}
+ if(c.rim==='#8791a755'&&c.field==='#111b2d0b'&&c.shadow==='#0b142013'){
+  if(c.lens==='#ad380023')delete c.lens
+  if(c.selected==='#ad38001c')delete c.selected
+  delete c.rim
+  if(c.onButton==='#ffffff')delete c.onButton
+ }
+ return c
+}
+const hex=channels=>'#'+channels.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('')
+const opacity=(color,a)=>color.slice(0,7)+Math.round(alpha(color)*a*255).toString(16).padStart(2,'0')
+const over=(color,bg)=>hex(blend(color,rgb(bg)))
+const surface=(v,section)=>(section==='training'?v.gym:['claude','chatgpt'].includes(section)?v.chat:null)||v.bg||'#000000'
+const ink=bg=>luminance(rgb(bg))>.179?'#000000':'#ffffff'
+// Preserve the hue of a control while making its label legible on its surface.
+function readable(color,bg,ratio=4.5){
+ const painted=over(color,bg)
+ if(contrast(painted,bg)>=ratio)return painted
+ const fallback=ink(bg)
+ for(let i=1;i<10;i++){
+  const candidate=over(opacity(fallback,i/10),painted)
+  if(contrast(candidate,bg)>=ratio)return candidate
+ }
+ return fallback
+}
 export function resolve(t,section){
- const values={...t.colors,...t.sections[section]}
+ const values={...baseColors(t.colors),...t.sections[section]}
+ if(!Object.keys(values).length)return values
+ const bg=over(surface(values,section),'#000000'),neutral=ink(bg)
+ const accent=values.accent
+ if(values.bg||values.chat||values.gym){
+  values.text??=neutral
+  if(!values.card){
+   const subtle=over(opacity(neutral,.065),bg)
+   values.card=contrast(neutral,subtle)>=4.5?subtle:bg
+  }
+  values.muted??=readable(opacity(values.text,.68),bg)
+  values.border??=opacity(neutral,.25)
+  values.line??=opacity(neutral,.16)
+  values.field??=opacity(neutral,.055)
+  values.success??=readable('#29b578',bg)
+  values.warning??=readable('#ca881b',bg)
+  values.error??=readable('#de3952',bg)
+ }
+ if(accent){
+  values.lens??=opacity(accent,.14)
+  values.selected??=opacity(accent,.105)
+  values.accent2??=readable(accent,bg)
+  values.watch??=readable(accent,bg)
+ }
  function get(k){return values[k]??(parents[k]?get(parents[k]):undefined)}
  for(const k in parents)if(get(k)!==undefined)values[k]=get(k)
+ if(values.button)values.onButton??=ink(over(values.button,bg))
  return values
 }
+
+// Derived, non-exportable control colours. Resolve once per theme change,
+// never from the animation loop or a pointer event on the moving lens.
+export function controls(v,section){
+ if(!Object.keys(v).length)return {}
+ const bg=over(surface(v,section),'#000000'),light=ink(bg)==='#000000'
+ const accent=v.accent||fields.accent[1],card=over(v.card||fields.card[1],bg)
+ const editor=over(v.bg||v.modal||fields.modal[1],bg)
+ const button=over(v.button||accent,editor),text=v.text||fields.text[1]
+ const dock=over(opacity(v.glassTint||bg,.32),bg)
+ const lens=v.lens||opacity(accent,.14)
+ const selected=over(lens,dock)
+ const tint=lens.slice(0,7)
+ const active=v.active||accent,track=v.slider||accent
+ const onCard=readable(text,card)
+ return {
+  toggleInk:ink(over(v.toggle||accent,card)),successInk:ink(over(v.success||fields.success[1],bg)),
+  errorInk:ink(over(v.error||fields.error[1],bg)),
+  activeInk:ink(over(active,bg)),activeLabel:readable(active,bg),
+  bg,card,editor,ink:readable(text,editor),heading:readable(v.heading||text,editor),
+  muted:readable(v.muted||opacity(text,.68),editor),icon:readable(v.icon||text,editor,3),
+  action:readable(accent,editor),button,buttonInk:readable(v.onButton||text,button),
+  onCard,track:readable(track,card,3),editorTrack:readable(track,editor,3),
+  warning:readable(v.warning||'#ffbc83',editor),error:readable(v.error||'#ff746b',editor),
+  selected:over(v.selected||opacity(accent,.12),editor),
+  selectionInk:readable(active,over(v.selected||opacity(accent,.12),editor)),
+  dock,nav:readable(v.inactive||v.muted||text,dock),navIcon:readable(v.icon||text,dock,3),
+  active:readable(active,selected),lens,tint,highlight:v.gleam||over(opacity('#ffffff',.72),tint),
+  rim:v.rim||opacity(tint,light ? .32 : .48),glow:v.glow||opacity(tint,.21),
+  tintRGB:rgb(accent).join(','),scheme:light?'light':'dark'
+ }
+}
+
 export function rgb(hex){return [1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))}
 export const alpha=s=>s.length===9?parseInt(s.slice(7),16)/255:1
 const blend=(s,base)=>rgb(s).map((v,i)=>v*alpha(s)+base[i]*(1-alpha(s)))
@@ -80,16 +165,29 @@ export function paint(element,t,section){
  const keys=Object.keys(values).join(' ')
  if(!keys)delete element.dataset.paint
  else if(keys!==element.dataset.paint)element.dataset.paint=keys
- const surface=(section==='training'?values.gym:['claude','chatgpt'].includes(section)?values.chat:null)||values.bg
- element.toggleAttribute('data-light',!!surface&&luminance(blend(surface,[0,0,0]))>.4)
+ element.toggleAttribute('data-light',ink(over(surface(values,section),'#000000'))==='#000000')
  if(element.dataset.zone!==section)element.dataset.zone=section
  return values
+}
+let currentControls={}
+export function glassLight(){
+ const c=currentControls
+ return c.highlight?[...rgb(c.highlight).map(n=>n/255),alpha(c.highlight)]:[1,1,1,0]
 }
 let current,tab='home',assistant
 export function applyTheme(theme=current,section=tab){
  current=theme;tab=section
  const root=document.documentElement
- const v=paint(root,theme||blank(),assistant||tab)
+ const zone=assistant||tab
+ const v=paint(root,theme||blank(),zone)
+ const ui=controls(v,zone)
+ const previous=currentControls
+ for(const [k,val] of Object.entries(ui))if(previous[k]!==val)root.style.setProperty('--ui-'+k,val)
+ if(!ui.bg)for(const k in previous)root.style.removeProperty('--ui-'+k)
+ currentControls=ui
+ if(previous.highlight!==ui.highlight||previous.tint!==ui.tint){
+  document.dispatchEvent(new CustomEvent('kgrv-glass-color',{detail:glassLight()}))
+ }
  const bg=(assistant?v.chat:tab==='training'?v.gym:null)||v.bg||'#000000'
  const text=v.text||'#f8f8fa'
  root.toggleAttribute('data-rescue',!!root.dataset.paint&&Math.min(contrast(text,bg),contrast(text,v.card||'#0d0d0f',bg),

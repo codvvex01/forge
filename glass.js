@@ -1,3 +1,4 @@
+import {glassLight} from './themes.js'
 // The backdrop is composited by CSS. The shader traces the shell's analytic
 // lighting, never the DOM, so there is no recursive read or text ghosting.
 const vertex = `#version 300 es
@@ -9,6 +10,7 @@ void main(){
 const fragment = `#version 300 es
 precision highp float;
 uniform vec2 size;
+uniform vec4 reflection;
 uniform float center, press;
 out vec4 outPixel;
 float field(vec2 uv) {
@@ -41,6 +43,7 @@ void main() {
   float light = dot(normal.xy,normalize(vec2(-.97+center*.19,.82)));
   float glint = pow(abs(light),7.);
   vec3 tint = mix(vec3(.96,.98,1.),vec3(1.),glint);
+  tint = mix(tint,reflection.rgb,reflection.a*(.46-.21*glint));
   float alpha = min(.94,.004+edge*(.17+.65*abs(light))+fresnel*.19+glint*.54
                         +bands.g*(.005+press*.004+bend*.155));
   vec3 rgb = tint + (bands-bands.g)*.55;
@@ -63,6 +66,16 @@ export function glass(lens, invalidate) {
     gl.attachShader(program,shader);
     gl.deleteShader(shader);
   }
+  let reflection
+  function reflect(color) {
+    if(!program||lost)return
+    gl.uniform4fv(reflection,color)
+    lastX=undefined
+  }
+  document.addEventListener('kgrv-glass-color',event=>{
+    reflect(event.detail)
+    invalidate()
+  })
   function setup() {
     program=gl.createProgram();
     compile(gl.VERTEX_SHADER,vertex);
@@ -74,6 +87,8 @@ export function glass(lens, invalidate) {
       return;
     }
     gl.useProgram(program);
+    reflection=gl.getUniformLocation(program,'reflection')
+    reflect(glassLight())
     size=gl.getUniformLocation(program,'size');
     center=gl.getUniformLocation(program,'center');
     press=gl.getUniformLocation(program,'press');

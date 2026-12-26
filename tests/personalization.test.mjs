@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {blank,fields,presets,validTheme,readTheme,resolve,contrast,validLook,defaultLook} from '../themes.js'
+import {controls,blank,fields,presets,validTheme,readTheme,resolve,contrast,validLook,defaultLook} from '../themes.js'
 import {parseColor,formatColor} from '../picker.js'
 import {events,validAudio,standard,eventRule,gainFor,toneNames,samples,validPattern} from '../signals.js'
 
@@ -60,4 +60,36 @@ test('13 independent events, legacy timer defaults, scaled gain and limited vibr
  assert(!validAudio(audio))
  assert(validPattern([60,80,40]))
  for(const v of [[-1],[],[1100],[1000,1000,900,900],Array(10).fill(10)])assert(!validPattern(v))
+})
+
+test('legacy Light loses only its preset tints, honours explicit overrides and remains immutable',()=>{
+ const old={...presets.Light.colors,lens:'#ad380023',selected:'#ad38001c',rim:'#8791a755',dock:87,accent:'#000000'}
+ const theme={colors:old,sections:{training:{accent:'#42ff76'},profile:{lens:'#ffcc0070'}}}
+ const copy=structuredClone(theme)
+ assert.equal(resolve(theme,'home').lens,'#00000024')
+ assert.equal(resolve(theme,'home').selected,'#0000001b')
+ assert.equal(resolve(theme,'training').lens,'#42ff7624')
+ assert.equal(resolve(theme,'profile').lens,'#ffcc0070')
+ assert.deepEqual(theme,copy)
+ old.lens='#3357cd52'
+ assert.equal(resolve(theme,'training').lens,old.lens)
+ assert.equal(resolve(theme,'training').selected,'#42ff761b')
+})
+
+test('navigation and editor controls preserve contrast across presets and extreme combinations',()=>{
+ const pairs=[['ffffff','000000'],['000000','ffffff'],['ffffff','0000ff'],['000000','ff0000'],['808080','00ff00'],['663399','ffdd33'],['362d44','ad2facc9']]
+ const themes=pairs.map(([bg,accent])=>({colors:{bg:'#'+bg,accent:'#'+accent},sections:{}}))
+ assert.deepEqual(controls(resolve(presets.Original,'home'),'home'),{})
+ for(const t of [...Object.values(presets).slice(1),...themes]){
+  for(const dock of [0,29,60,90,100]){
+   const v=resolve({...t,colors:{...t.colors,dock}},'profile')
+   const c=controls(v,'profile')
+   assert.equal(c.lens.slice(0,7),v.accent.slice(0,7))
+   for(const [fg,bg,min] of [['nav','dock',4.5],['navIcon','dock',3],['ink','editor',4.5],['muted','editor',4.5],
+      ['buttonInk','button',4.5],['action','editor',4.5],['track','card',3],['editorTrack','editor',3],['selectionInk','selected',4.5]]){
+    assert(contrast(c[fg],c[bg])>=min,fg+' '+c[fg]+' on '+c[bg])
+   }
+   assert(contrast(v.text,v.bg)>=4.5)
+  }
+ }
 })

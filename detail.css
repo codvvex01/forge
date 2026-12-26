@@ -73,7 +73,7 @@ body.hasTimer:has(.tr-resume) .tr>:first-child{padding-right:105px}
 .plateTool output p{font-size:.86rem}
 .steel{display:flex;align-items:center;justify-content:center;height:104px;position:relative;margin:0 0 4px;isolation:isolate}
 .steel::before{position:absolute;content:'';width:100%;height:13%;border-radius:2px;z-index:-1;background:linear-gradient(90deg,transparent 24%,#0007 32% 68%,transparent 76%),linear-gradient(#28292c,#8b8b8c 12%,#fdfdfe 24%,#a4a6aa 29%,#35363a 74%,#0e0e0f 88%,#68676a)}
-.steel i{width:7%;border-radius:4px;box-shadow:inset 1px 0 2px #ffffff57,inset -2px 0 3px #000c;background:linear-gradient(90deg,#ffffff22,transparent 29% 56%,#0007),linear-gradient(#171718,#616468 7%,#b5b4b1 13%,#383a3d 20%,#0c0c0e 69%,#393434 92%,#e1794966 97%,#141414)}
+.steel i{width:7%;border-radius:4px;box-shadow:inset 1px 0 2px #ffffff57,inset -2px 0 3px #000c;background:linear-gradient(90deg,#ffffff22,transparent 29% 56%,#0007),linear-gradient(#171718,#616468 7%,#b5b4b1 13%,#383a3d 20%,#0c0c0e 69%,#393434 92%,var(--plate-reflection,#e1794966) 97%,#141414)}
 .steel span{width:36%;flex:none;position:relative}
 .steel span::before,.steel span::after{content:'';position:absolute;top:-11px;width:4px;height:22px;border-radius:4px;background:linear-gradient(#935129,#ffb88b 14%,#ff692e 46%,#451b0b 92%,#f86a2f)}
 .steel span::after{right:0}.steel span::before{left:0}

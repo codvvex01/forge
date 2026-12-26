@@ -67,6 +67,7 @@ export function picker(host,initial,look,onColor,onFavorite,tell){
   const values=[h,s*100,v*100,(1-a)*100]
   sliders.forEach((slider,i)=>{
    slider.value=Math.round(values[i])
+   slider.style.setProperty('--value',100*slider.value/slider.max+'%')
    slider.nextElementSibling.textContent=slider.value+(i?'%':'°')
   })
   if(!typing)input.value=formatColor(value,format.value)
