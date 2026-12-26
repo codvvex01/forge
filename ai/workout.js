@@ -1,8 +1,8 @@
 import {state,today,id,programRevision} from '../core.js'
 import {program,add} from '../calendar.js'
 import {volume} from '../stats.js'
-import {bytes,ApiError} from './api.js?v=kgrv-ai-5'
-import {memoryFields} from './store.js?v=kgrv-ai-5'
+import {bytes,ApiError} from './api.js?v=kgrv-2-2-1'
+import {memoryFields} from './store.js?v=kgrv-2-2-1'
 
 export const permissions={
  training:'Тренировочные программы и расписание',

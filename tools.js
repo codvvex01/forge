@@ -1,20 +1,17 @@
+import {signal,prime} from './signals.js'
 import {state,save,icon,sheet,closeSheet,toast} from './core.js'
 import {solve} from './solver.js'
 import {fmt} from './stats.js'
-let wake,ring,watchFace,miniType,audio,frame
+let wake,ring,watchFace,miniType,frame
 const pad=n=>String(n).padStart(2,'0')
 const clock=sec=>[Math.floor(sec/3600),Math.floor(sec%3600/60),Math.floor(sec%60)].slice(sec<3600?1:0).map(pad).join(':')
 const left=r=>r.end?Math.max(0,r.end-Date.now()):r.left
 const elapsed=w=>w.elapsed+(w.start?Date.now()-w.start:0)
 const dial=ms=>clock(ms/1000)+'.'+pad(Math.floor(ms%1000/10))
-function enableSound(){
- if(!state.settings.sound)return
- audio??=new Audio('./alert.wav')
- if(audio.paused){audio.muted=true;audio.play().then(()=>{audio.pause();audio.currentTime=0;audio.muted=false}).catch(()=>{audio.muted=false})}
-}
-export function startRest(seconds){
- if(seconds)enableSound()
- state.rest=seconds?{total:seconds*1000,left:seconds*1000,end:Date.now()+seconds*1000}:null
+export function startRest(seconds,kind='rest',announce=true){
+ if(seconds)prime()
+ state.rest=seconds?{total:seconds*1000,left:seconds*1000,end:Date.now()+seconds*1000,kind}:null
+ if(seconds&&kind==='rest'&&announce)signal('restStart')
  tick()
 }
 export function tick(){
@@ -22,19 +19,22 @@ export function tick(){
  const r=state.rest,w=state.watch,m=document.querySelector('#mini')
  if(r?.end&&left(r)<=0){
   state.rest=null;save()
-  if(state.settings.sound){audio??=new Audio('./alert.wav');audio.muted=false;audio.play().catch(()=>{})}
-  if(state.settings.vibrate)navigator.vibrate?.([140,80,140])
-  toast('Время вышло')
+  signal(r.kind==='timer'?'timer':'restEnd')
+  toast('Время вышло','timer')
   if(ring)timer()
   return tick()
  }
  const type=r?'rest':w.start?'watch':''
  if(type!==miniType){
-  miniType=type;m.innerHTML=type?`<button class="btn">${icon(type==='rest'?'hourglass':'timer',17)}<span></span></button>`:''
+  miniType=type;m.dataset.clock=type;m.innerHTML=type?`<button class="btn">${icon(type==='rest'?'hourglass':'timer',17)}<span></span></button>`:''
   if(type)m.firstChild.onclick=r?timer:stopwatch
   document.body.classList.toggle('hasTimer',!!type)
  }
  const remaining=r?left(r):0
+ if(r?.end&&r.kind!=='timer'&&!r.warned&&r.total>5000&&remaining<=5000){
+  r.warned=true
+  signal('warning')
+ }
  const label=type?clock(r?Math.ceil(remaining/1000):elapsed(w)/1000):''
  if(type&&m.firstChild.lastChild.textContent!==label)m.firstChild.lastChild.textContent=label
  if(ring&&r){
@@ -66,18 +66,18 @@ export function timer(){
  input.onchange=()=>{
   const seconds=input.valueAsNumber
   if(!Number.isSafeInteger(seconds)||seconds<=0){input.value=secs;return toast('Укажите целое число секунд')}
-  if(r){r.total=r.left=seconds*1000;if(r.end)r.end=Date.now()+r.left;save();tick()}
+  if(r){r.warned=false;r.total=r.left=seconds*1000;if(r.end)r.end=Date.now()+r.left;save();tick()}
   else ring.querySelector('b').textContent=clock(seconds)
   sizeDial()
  }
  box.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{
   const ms=Math.max(1000,(r?left(r):input.valueAsNumber*1000)+Number(b.dataset.sec)*1000)
-  state.rest={left:ms,total:Math.max(ms,r?.total||0),end:r?.end?Date.now()+ms:0};update()
+  state.rest={kind:r?.kind||(r?"rest":"timer"),warned:ms<=5000&&!!r?.warned,left:ms,total:Math.max(ms,r?.total||0),end:r?.end?Date.now()+ms:0};update()
  })
  box.querySelector('#startClock').onclick=()=>{
-  if(!r)startRest(input.valueAsNumber)
+  if(!r)startRest(input.valueAsNumber,'timer')
   else if(r.end){r.left=left(r);r.end=0}
-  else {enableSound();r.end=Date.now()+r.left}
+  else {prime();r.end=Date.now()+r.left}
   update()
  }
  box.querySelector('#resetClock').onclick=()=>{startRest(0);update()}

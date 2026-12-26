@@ -1,3 +1,4 @@
+import {supportsVibration,updateVolume} from './signals.js'
 import {state,save,saveMedia,id,media,esc,icon,sheet,toast,go} from './core.js'
 import {apply} from './appearance.js'
 import {resizePhoto} from './diary.js'
@@ -18,10 +19,12 @@ export function profile(host){
  ${options('Вес','unit',{'кг':'Килограммы','фунт':'Фунты'})}
  <label class="setting">Шаг веса<input type="number" step="any" min=".001" data-pref="step" required value="${s.step}"></label></div>
  <p>Вес и шаг применяются к новым упражнениям и калькулятору. Сохранённые упражнения не изменятся.</p>
- <div class="group">${toggle('autoRest','Автостарт отдыха','hourglass')}${toggle('autofill','Прошлые результаты','history')}${toggle('warmup','Расчёт разминки','bolt')}${toggle('sound','Звук таймера','audio')}${toggle('vibrate','Вибрация','phone')}</div>
+ <div class="group">${toggle('autoRest','Автостарт отдыха','hourglass')}${toggle('autofill','Прошлые результаты','history')}${toggle('warmup','Расчёт разминки','bolt')}${toggle('sound','Звуки','audio')}${supportsVibration()?toggle('vibrate','Вибрация','phone'):''}</div>
  <p>При блокировке экрана браузер может отключить сигнал или вибрацию.</p></section>
  <section><h2>Внешний вид</h2><div class="group">${options('Качество графики','quality',{auto:'Автоматически',high:'Максимальное',balanced:'Сбалансированное',low:'Облегчённое'})}
- ${range('Интенсивность стекла','glass')}${range('Плотность фона','opacity')}${range('Анимации','motion')}${range('Размер текста','font',14,21,1)}</div></section>
+ ${range('Интенсивность стекла','glass')}${range('Плотность фона','opacity')}${range('Анимации','motion')}${range('Размер текста','font',14,21,1)}
+ ${link('colors','Темы и цвета','settings')}</div>
+ <h2 class="soundTitle">Звуки и уведомления</h2><div class="group">${link('sounds','Сигналы и громкость','audio')}</div></section>
  <section><h2>Управление данными</h2>
  <div class="group">${link('backup','Полная копия с фото','download')}${link('lite','Копия без фотографий','copy')}${link('import','Импорт копии','upload')}<input type="file" id="file" accept=".json,application/json" hidden>${link('undo','Локальный снимок','history')}</div>
  <p>Данные хранятся на устройстве. Браузер может очистить хранилище. Регулярно сохраняйте копию отдельным файлом.</p>
@@ -53,8 +56,16 @@ export function profile(host){
   const k=input.dataset.pref
   const set=()=>{s[k]=input.type==='checkbox'?input.checked:input.tagName==='SELECT'?input.value:input.valueAsNumber;apply()}
   if(input.type==='range'){fillRange(input);input.oninput=()=>{fillRange(input);set()}}
-  input.onchange=()=>{if(!input.checkValidity()){input.value=s[k];return toast('Укажите положительный шаг веса')}set();save()}
+  input.onchange=()=>{if(!input.checkValidity()){input.value=s[k];return toast('Укажите положительный шаг веса')}set();if(k==='sound')updateVolume();save()}
  })
+ const openStudio=async mode=>{
+  try{
+   const {openStudio}=await import('./studio.js')
+   if(host.isConnected)await openStudio(mode,()=>{for(const n of host.querySelectorAll('[data-pref][type=checkbox]'))n.checked=s[n.dataset.pref]})
+  }catch{toast('Не удалось открыть настройки. Проверьте обновление приложения.')}
+ }
+ $('#colors').onclick=()=>openStudio('colors')
+ $('#sounds').onclick=()=>openStudio('sounds')
  $('#backup').onclick=()=>exportBackup(true);$('#lite').onclick=()=>exportBackup(false)
  $('#import').onclick=()=>$('#file').click()
  $('#file').onchange=e=>{importBackup(e.target.files[0]);e.target.value=''}

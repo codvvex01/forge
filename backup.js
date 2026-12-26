@@ -1,3 +1,5 @@
+import {validLook} from './themes.js'
+import {validAudio,inspectSound,fileLimit} from './signals.js'
 import {state,fresh,media,replaceAll,snapshot,today,download,toast,sheet,closeSheet,confirmBox} from './core.js'
 import {validProgram,validExercise} from './editor.js'
 const lists=['programs','history','custom','moves','measurements','photos','metrics']
@@ -19,6 +21,8 @@ function validate(v){
  check(v.measurements.every(m=>date(m.date)&&str(m.note)&&m.values&&Object.values(m.values).every(Number.isFinite)))
  check(v.photos.every(p=>date(p.date)&&str(p.note)&&str(p.angle)&&p.thumb===p.id+'-small'))
  const s=v.settings
+ if(Object.hasOwn(s,'look'))check(validLook(s.look))
+ if(Object.hasOwn(s,'audio'))check(validAudio(s.audio))
  check(['кг','фунт'].includes(s.unit)&&['auto','high','balanced','low'].includes(s.quality)&&num(s.step)&&s.step>0&&num(s.font)&&s.font>=14&&s.font<=21)
  check(['sound','vibrate','autoRest','autofill','warmup'].every(k=>typeof s[k]==='boolean'))
  check([s.glass,s.opacity,s.motion].every(x=>num(x)&&x<=1))
@@ -27,7 +31,8 @@ function validate(v){
  check(num(v.plates.target)&&num(v.plates.bar)&&v.plates.stock.every(([a,b])=>num(a)&&num(b)&&Number.isInteger(b)))
  check(!v.activeId||v.programs.some(p=>p.id===v.activeId))
 }
-const keys=v=>[v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
+const audioKeys=v=>(v.settings.audio?.files||[]).map(f=>f.id)
+const keys=v=>[...audioKeys(v),v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])].filter(Boolean)
 async function digest(payload){
  const data=new TextEncoder().encode(JSON.stringify(payload))
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('')
@@ -59,7 +64,15 @@ export async function inspect(text){
  const needed=keys(data),put=[]
  check(new Set(needed).size===needed.length&&files.length===needed.length)
  const images=new Map(files)
- for(const key of needed)put.push([key,await decode(images.get(key))])
+ for(const key of needed){
+  const url=images.get(key)
+  if(audioKeys(data).includes(key)){
+   check(str(url)&&url.length<fileLimit*1.34+64&&/^data:audio\/(mpeg|mp4|ogg|wav);base64,/.test(url))
+   const file=new Blob([Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0))])
+   const {blob}=await inspectSound(file)
+   put.push([key,blob])
+  }else put.push([key,await decode(url)])
+ }
  return {data,put}
 }
 function merge(data,put){
@@ -100,6 +113,13 @@ export async function rollback(){
  const photos=[]
  for(const p of data.photos)if(await media(p.id)&&await media(p.thumb))photos.push(p)
  data.photos=photos
+ if(data.settings.audio){
+  const list=data.settings.audio.files
+  for(const f of [...list])if(!await media(f.id)){
+   list.splice(list.indexOf(f),1)
+   for(const event of Object.values(data.settings.audio.events))if(event.sound===f.id)event.sound='off'
+  }
+ }
  if(data.profile.avatar&&!await media(data.profile.avatar))data.profile.avatar=null
  await restore({data,put:[]})
 }

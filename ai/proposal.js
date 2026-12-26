@@ -1,7 +1,8 @@
+import {signal} from '../signals.js'
 import {state,programRevision,commitProgram,lastProgramChange,esc,confirmBox,go,toast} from '../core.js'
 import {description} from '../catalog.js'
 import {validProgram,weekdays,noun} from '../editor.js'
-import {preferences,proposalStatus} from './store.js?v=kgrv-ai-5'
+import {preferences,proposalStatus} from './store.js?v=kgrv-2-2-1'
 import {check,planChange,PlanError} from './commands.js'
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
@@ -117,7 +118,7 @@ export async function undoLast(key,expected){
   check((!expected||receipt?.id===expected)&&receipt?.key===key&&receipt.after&&!receipt.undone,'Нет доступных изменений этого ассистента.')
   if(!await confirmBox('Отменить последнее изменение «'+receipt.after.name+'»? История тренировок сохранится.','Восстановить'))return false
   await undoProgram(receipt)
-  toast('Предыдущее состояние восстановлено')
+  toast('Предыдущее состояние восстановлено','success')
   return true
  }catch(e){toast(failed(e));return false}
 }
@@ -175,6 +176,7 @@ export async function mountProposal(node,proposal,chat,index){
    if(!await confirmBox('Применить изменения программы «'+plan.next.name+'»? Предыдущую версию можно восстановить.','Применить'))return
    if(!card.isConnected)return
    await applyProposal(plan,proposal,chat,index)
+   signal('success')
    applied(plan.next.name)
   }catch(e){
    card.querySelector('[role=status]').textContent=failed(e)

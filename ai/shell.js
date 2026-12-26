@@ -1,3 +1,4 @@
+import {assistantTheme} from '../themes.js'
 import {icon,toast} from '../core.js'
 import {assistants,mark} from './models.js'
 
@@ -20,7 +21,7 @@ export function layout(name){
   </div>`
 }
 let module
-const load=()=>module??=import('./chat.js?v=kgrv-ai-5').catch(e=>{module=null;throw e})
+const load=()=>module??=import('./chat.js?v=kgrv-2-2-1').catch(e=>{module=null;throw e})
 const idle=window.requestIdleCallback||((fn)=>setTimeout(fn,120))
 idle(()=>load().catch(()=>{}))
 
@@ -45,6 +46,8 @@ export async function openAssistant(key){
  const close=()=>{d.close();d.remove()}
  d.onclick=e=>{if(e.target.closest('[data-action=back]'))close()}
  d.oncancel=e=>{e.preventDefault();close()}
+ assistantTheme(key)
+ d.addEventListener('close',()=>{if(!document.querySelector('#aiSpace[open]'))assistantTheme()},{once:true})
  document.body.append(d)
  d.showModal()
  try{

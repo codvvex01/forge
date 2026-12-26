@@ -1,3 +1,5 @@
+import {signal} from './signals.js'
+import {records} from './stats.js'
 import { state, save, today, dateLabel, id, esc, icon, toast, confirmBox, go } from './core.js'
 import { startRest, tick } from './tools.js'
 import { description, target, weighted, loadLabel, makeSet } from './catalog.js'
@@ -31,6 +33,7 @@ export async function startWorkout(day,isoDate=today(),programId=''){
   focus(s)
   state.session=s
   try{await save()}catch{state.session=null;return}
+  signal('start')
   go(1)
 }
 
@@ -147,7 +150,7 @@ function refreshClock(root,s){
 }
 
 async function applySession(s,updateTimer){
-  if(updateTimer!=null)startRest(updateTimer)
+  if(updateTimer!=null)startRest(updateTimer,'rest',false)
   s.duration=durationOf(s)
   await save()
   if(state.session===s && document.querySelector('.tr-session'))session()
@@ -279,6 +282,11 @@ function activeCard({root,b,i,input,valid},s,{e,set,j,k},jump){
     advance(s,set)
     try{
       await applySession(s,!update && state.settings.autoRest?set.rest:null)
+      if(!update){
+        signal('set')
+        if(e.sets.every(x=>x.done))signal('exercise')
+        if(state.settings.autoRest&&set.rest)signal('restStart')
+      }
     }catch{
       state.session=before
       state.rest=timer
@@ -375,7 +383,9 @@ function review(s){
       state.session=s;state.rest=timer;tick()
       return
     }
-    toast('Тренировка сохранена')
+    signal('finish')
+    if(records(result).length)signal('record')
+    toast('Тренировка сохранена','workout')
     showEntry(result,main)
   }
   screen(({b,back,notes})=>back('Итоги',resume)+

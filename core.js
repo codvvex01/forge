@@ -1,3 +1,4 @@
+import {signal} from './signals.js'
 import {icon} from './icons.js'
 export {icon}
 export const id=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16)).join('-')
@@ -12,8 +13,9 @@ export function download(filename,blob){
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 let noticeTimer,cleanup
-export function toast(message){
- const n=document.querySelector('#notice');n.textContent=message;n.className='visible'
+export function toast(message,kind='error'){
+ if(kind==='error'||kind==='success')signal(kind)
+ const n=document.querySelector('#notice');n.dataset.kind=kind;n.textContent=message;n.className='visible'
  ;(document.querySelector('dialog[open]')||document.body).append(n)
  clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.className='';document.body.append(n)},3800)
 }
@@ -96,7 +98,7 @@ export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
     // Retain media of current and previous snapshots only. Explicit photo
     // deletion still removes both sizes immediately in this transaction.
     data.put(old.value,'previous')
-    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb])]))
+    const retained=new Set([value,old.value].flatMap(v=>[v.profile.avatar,...v.photos.flatMap(p=>[p.id,p.thumb]),...(v.settings.audio?.files||[]).map(f=>f.id)]))
     const all=files.getAllKeys()
     all.onsuccess=()=>{for(const key of all.result)if(!retained.has(key))files.delete(key)}
    }

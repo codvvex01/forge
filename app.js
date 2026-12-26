@@ -1,8 +1,10 @@
-import {today,state,initDB,closeSheet,toast,esc,confirmBox} from './core.js'
+import {initSound} from './signals.js'
+import {applyTheme} from './themes.js'
+import {today,state,media,initDB,closeSheet,toast,esc,confirmBox} from './core.js'
 import {seed} from './catalog.js'
 import {initNav} from './nav.js'
 import {apply} from './appearance.js'
-import {home} from './home.js?v=kgrv-ai-5'
+import {home} from './home.js?v=kgrv-2-2-1'
 import {renderProgress} from './stats.js'
 import {tick} from './tools.js'
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -39,7 +41,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-ai-5')]
+const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-2-2-1')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))
@@ -72,6 +74,7 @@ async function route(i,view){
   if(i===3){const diary=await load(i);draw=diary.renderDiary;if(token===seq)cleanup=diary.cleanupDiary}
   if(i===4)draw=(await load(i)).profile
   if(token!==seq)return
+  applyTheme(undefined,['home','training','progress','diary','profile'][i])
   pane.scrollTop=0;host.replaceChildren(root)
   draw(root,view)
   if(i!==1&&!motion.matches&&state.settings.motion)root.animate([{opacity:.55,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:220*state.settings.motion,easing:'ease-out'})
@@ -79,6 +82,7 @@ async function route(i,view){
 }
 try{
  await initDB(seed)
+ initSound(state,media)
  apply();select=initNav(document.querySelector('#nav'),async i=>{
   if(host.querySelector('[data-editor]')){
    select(1)

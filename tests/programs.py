@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     app.models[:] = [dict(id=m, efforts=['high']) for family in families.values() for m in family]
     assert len(app.models) == 17
     js("""async()=>{
-      await (await import('./ai/store.js?v=kgrv-ai-5')).setToken('test-session')
+      await (await import('./ai/store.js?v=kgrv-2-2-1')).setToken('test-session')
       const {state,id,saveMedia,today}=await import('./core.js')
       const row=structuredClone(state.programs[0].days[0])
       Object.assign(row.exercises[0].sets[0],{done:true,weight:55})
@@ -121,11 +121,11 @@ with sync_playwright() as pw:
     app.reply = 'Сообщение без команды'
     send()
     expect(loc('.aiPlan')).to_contain_text('По вашему запросу')
-    js("async()=>await (await import('./ai/store.js?v=kgrv-ai-5')).savePrefs('chatgpt',{changes:false})")
+    js("async()=>await (await import('./ai/store.js?v=kgrv-2-2-1')).savePrefs('chatgpt',{changes:false})")
     confirm('[data-apply]')
     expect(loc('.aiPlan')).to_contain_text('Доступ отключён')
     assert snapshot() == original
-    js("async()=>await (await import('./ai/store.js?v=kgrv-ai-5')).savePrefs('chatgpt',{changes:true})")
+    js("async()=>await (await import('./ai/store.js?v=kgrv-2-2-1')).savePrefs('chatgpt',{changes:true})")
     other = c.new_page()
     other.goto(app.url)
     other.wait_for_selector('#cal')

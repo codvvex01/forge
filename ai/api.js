@@ -1,5 +1,5 @@
 import {available,modelFor,levels} from './models.js'
-import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-ai-5'
+import {token,setToken,forgetToken,maxAnswer} from './store.js?v=kgrv-2-2-1'
 
 const origin='https://kgrv-ai.kagirovvv768.workers.dev/v1/'
 const errors={

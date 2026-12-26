@@ -1,8 +1,8 @@
 import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js'
 import {assistants,models,modelFor,levels} from './models.js'
-import {active} from './api.js?v=kgrv-ai-5'
-import {sharedData,permissions,changed} from './workout.js?v=kgrv-ai-5'
-import * as db from './store.js?v=kgrv-ai-5'
+import {active} from './api.js?v=kgrv-2-2-1'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-2-2-1'
+import * as db from './store.js?v=kgrv-2-2-1'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -175,7 +175,7 @@ export async function historyPanel(view,archive=false,query='',asc=false,selecte
    records=db.parseData(view.key,await selected.text())
   }catch{return toast('Проверьте формат, ассистента и размер файла (до 32 МБ).')}
   if(!await confirmBox('Добавить чаты из файла ('+records.length+')? Существующие чаты сохранятся.', 'Импортировать'))return
-  try{await db.importChats(view.key,records);await draw();toast('Чаты импортированы')}
+  try{await db.importChats(view.key,records);await draw();toast('Чаты импортированы','success')}
   catch(e){localError(e)}
  }
  await draw()
