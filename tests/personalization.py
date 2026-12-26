@@ -35,6 +35,20 @@ with sync_playwright() as pw:
     p.reload()
     p.wait_for_selector('#cal')
     assert not js("performance.getEntriesByType('resource').some(e=>e.name.includes('studio.'))")
+    p.wait_for_function("""()=>['.nav-shell','.nav-captions'].every(s=>
+      getComputedStyle(document.querySelector(s)).clipPath.startsWith('path(evenodd'))""")
+    rail = p.locator('.nav-rail')
+    box = rail.bounding_box()
+    x, y = box['x'] + box['width']/10, box['y'] + box['height']/2
+    clips = "()=>['.nav-shell','.nav-captions'].map(s=>getComputedStyle(document.querySelector(s)).clipPath)"
+    initial = js(clips)
+    p.mouse.move(x, y)
+    p.mouse.down()
+    p.mouse.move(x + box['width']*.08, y, steps=24)
+    p.wait_for_function("original=>(" + clips + ")().every((path,i)=>path!==original[i])", arg=initial)
+    assert rail.bounding_box() == box
+    p.mouse.up()
+    p.wait_for_function("original=>(" + clips + ")().every((path,i)=>path===original[i])", arg=initial)
     print('Tokens checked', js("""async()=>{
       const {fields,applyTheme,presets}=await import('./themes.js')
       const html=document.documentElement,nav=document.querySelector('#nav .nav-lens')
@@ -43,7 +57,11 @@ with sync_playwright() as pw:
         const n=typeof v==='number'?38:'#ff1234'
         applyTheme({colors:{[k]:n},sections:{}})
         if(css.getPropertyValue('--p-'+k).trim()!==(n===38?'0.38':n))throw Error(k)
-        if(k==='lens'&&getComputedStyle(nav).backgroundColor!=='rgb(255, 18, 52)')throw Error('lens')
+        if(k==='lens'){
+          const style=getComputedStyle(nav)
+          if(style.getPropertyValue('--ui-lens').trim()!==n||style.backgroundColor!=='rgba(0, 0, 0, 0)')
+            throw Error('Opaque lens or missing tint')
+        }
       }
       applyTheme({colors:{text:'#000000'},sections:{}})
       if(!html.hasAttribute('data-rescue'))throw Error('contrast')
