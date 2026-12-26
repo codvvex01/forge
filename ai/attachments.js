@@ -1,6 +1,6 @@
 import {icon,esc,toast,confirmBox} from '../core.js'
-import {attachment,saveChat} from './store.js'
-import {ApiError,bytes} from './api.js'
+import {attachment,saveChat} from './store.js?v=kgrv-ai-4'
+import {ApiError,bytes} from './api.js?v=kgrv-ai-4'
 
 const pictures='image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif'
 const docs='.pdf,.docx,.txt,.md,.xlsx,.csv,.pptx,.json,.html,.css,.js,.ts,.py,.xml'

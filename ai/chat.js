@@ -1,12 +1,12 @@
 import {icon,esc,toast,confirmBox} from '../core.js'
 import {assistants,mark,modelFor,models,levels} from './models.js'
-import * as db from './store.js'
-import * as api from './api.js'
-import {prompt} from './workout.js'
-import {action,layout} from './shell.js'
+import * as db from './store.js?v=kgrv-ai-4'
+import * as api from './api.js?v=kgrv-ai-4'
+import {prompt} from './workout.js?v=kgrv-ai-4'
+import {action,layout} from './shell.js?v=kgrv-ai-4'
 import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js'
 import {copy} from './clipboard.js'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-ai-4'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -100,7 +100,7 @@ class Workspace{
   if(act==='bottom')return this.bottom(true)
   if(act==='older')return this.older()
   if(act==='copy')return copy(this.copies.get(button.closest('article')))
-  if(this.task||this.processing)return
+  if(this.task||this.processing||this.switching)return
   switch(act){
    case 'attach':return pick(this)
    case 'local':return this.resume()
@@ -284,7 +284,16 @@ class Workspace{
   finally{if(pending===this.saving)this.saving=null}
  }
  async showChat(chat){
-  await this.flush()
+  // While a draft is committing, the previous editor must not accept input
+  // intended for the next chat. Restore it if the transaction fails.
+  const previous=this.$('.aiComposer textarea')
+  if(previous&&(this.dirty||this.saving)){
+   this.switching=true
+   previous.disabled=true
+   try{await this.flush()}
+   catch(e){previous.disabled=false;throw e}
+   finally{this.switching=false}
+  }
   if(!this.dialog.open)return
   this.$('.aiFileMenu')?.hideMenu?.()
   const page=++this.page
@@ -442,7 +451,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js').then(({render})=>{
+  import('./render.js?v=kgrv-ai-4').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0

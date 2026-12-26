@@ -439,8 +439,16 @@ if __name__ == '__main__':
         desktop.goto(url)
         desktop.click('[data-ai=chatgpt]')
         desktop.click('[data-action=local]')
-        desktop.fill('.aiComposer textarea', 'Офлайн')
-        desktop.click('[data-action=new]')
+        expect(desktop.locator('.aiComposer textarea')).to_be_enabled()
+        # Switch in the same event loop turn as an edit. The old editor must
+        # stop accepting keystrokes while IndexedDB commits the draft.
+        assert desktop.evaluate('''()=>{
+            const old=document.querySelector('.aiComposer textarea')
+            old.value='Офлайн'
+            old.dispatchEvent(new Event('input'))
+            document.querySelector('[data-action=new]').click()
+            return !old.isConnected || old.disabled
+        }''')
         expect(desktop.locator('.aiComposer textarea')).to_have_value('')
         desktop.click('[data-action=history]')
         desktop.click('[data-do=open]')

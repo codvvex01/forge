@@ -1,7 +1,7 @@
 import {Markdown,katex,hljs} from './vendor/text.js'
 import {copy} from './clipboard.js'
 import {esc,icon} from '../core.js'
-import {programCard,preview} from './workout.js'
+import {programCard,preview} from './workout.js?v=kgrv-ai-4'
 
 const md=new Markdown({html:false,linkify:false,breaks:true,maxNesting:20})
 md.disable('image')
