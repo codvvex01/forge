@@ -1,4 +1,4 @@
-name: Check public kgrv header
+name: Check published kgrv AI 2.0
 on:
   push:
     branches: [checks/pages-ui]
@@ -21,6 +21,7 @@ jobs:
               const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
               page.setDefaultTimeout(12000)
               const errors=[]
+              page.on('request',req=>{if(req.url().includes('workers.dev'))errors.push('unexpected API call')})
               page.on('pageerror',e=>errors.push(e.message))
               page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
               page.on('response',r=>{
@@ -39,9 +40,12 @@ jobs:
                 await page.locator('#cal').waitFor()
                 await page.evaluate(()=>document.fonts.ready)
                 await page.waitForTimeout(400)
-                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-ai-3')
-                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kagirov/home.js?v=kgrv-ai-3'))))
-                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kagirov/ai/chat.css?v=kgrv-ai-3'))))
+                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-ai-4')
+                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kagirov/home.js?v=kgrv-ai-4'))))
+                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kagirov/ai/chat.css?v=kgrv-ai-4'))))
+                assert.equal(await page.title(),'kgrv')
+                assert.equal(await page.locator('.testBadge,.testWarning').count(),0)
+                assert.equal(await page.locator('#nav [data-tab]').count(),5)
                 const labels=await page.locator('.home header .row button').evaluateAll(bs=>bs.map(b=>b.ariaLabel))
                 console.log(mode,labels,errors)
                 await page.screenshot({path:mode+'.png'})
@@ -51,14 +55,50 @@ jobs:
                   assert(await b.locator('img').evaluate(i=>i.complete&&i.naturalWidth>0))
                   await b.click()
                   await page.locator('#aiSpace[open] [name=promo]').waitFor()
-                  await page.screenshot({path:name+'.png'})
+                  assert.equal((await page.locator('.aiName').innerText()).trim(),name)
+                  await page.locator('[data-action=local]').click()
+                  await page.locator('[data-action=attach]').click()
+                  const menu=page.locator('.aiFileMenu')
+                  assert.equal(await menu.locator('button').count(),3)
+                  await page.waitForTimeout(300)
+                  await page.screenshot({path:name+'-'+mode+'.png'})
+                  if(mode==='fresh'){
+                    const [picker]=await Promise.all([page.waitForEvent('filechooser'),menu.locator('button').last().click()])
+                    await picker.setFiles({name:'preview.txt',mimeType:'text/plain',buffer:Buffer.from('Текст '+name)})
+                  }else await page.locator('[data-action=attach]').click()
+                  await page.locator('.aiInspect').first().click()
+                  await page.getByText('Текст '+name,{exact:true}).waitFor()
+                  await page.locator('.aiPreview button').click()
+                  if(mode==='fresh'){
+                    await page.locator('[data-action=attach]').click()
+                    const [picker]=await Promise.all([page.waitForEvent('filechooser'),menu.locator('button').nth(1).click()])
+                    const png=await page.evaluate(()=>{
+                      const c=document.createElement('canvas'),ctx=c.getContext('2d')
+                      ctx.fillStyle='#ff7912'
+                      ctx.fillRect(0,0,180,90)
+                      return c.toDataURL('image/png').split(',')[1]
+                    })
+                    await picker.setFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+                  }
+                  await page.locator('.aiInspect img').click()
+                  await page.locator('.aiPreview img').evaluate(img=>img.decode())
+                  await page.locator('.aiPreview button').click()
+                  await page.waitForTimeout(300)
+                  await page.screenshot({path:name+'-files-'+mode+'.png'})
+                  await page.locator('[data-action=history]').click()
+                  await page.locator('[data-do=more]').click()
+                  await page.locator('[data-do=select]').click()
+                  await page.locator('[data-do=remove]:visible').waitFor()
+                  await page.locator('.sheetClose').click()
+                  assert.deepEqual(await page.evaluate(async()=> (await indexedDB.databases()).map(x=>x.name).sort()),['FORGE','kgrv-ai'])
+                  console.log(mode,name,'file preview, database and history OK')
                   await page.locator('#aiSpace [data-action=back]').click()
                   console.log(mode,name,'opened and closed')
                 }
                 assert.equal(await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope)),url)
                 const keys=await page.evaluate(()=>caches.keys())
                 console.log(mode,'cache',keys)
-                assert(keys.includes('forge:'+url+':kgrv-ai-3'))
+                assert(keys.includes('forge:'+url+':kgrv-ai-4'))
                 if(mode==='reload'){
                   await page.locator('[data-tab="4"]').click()
                   await page.locator('.preferences').waitFor()
