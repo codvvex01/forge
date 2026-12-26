@@ -161,6 +161,8 @@ def exercise(page):
     print('OK activation, dynamic model and effort, SSE, XSS, LaTeX, code, preview and confirm')
     click('.aiHeader [data-action=settings]')
     expect(loc('.aiPanel')).to_contain_text('Осталось запросов сегодня — 10')
+    expect(loc('.aiPanel')).to_contain_text('Конфиденциальность')
+    expect(loc('.aiPanel')).to_contain_text('triklz27.ru')
     click('[name=training]')
     click('[name=enabled]')
     fill('[name=goals]', 'Тест цели')
@@ -282,7 +284,8 @@ def exercise(page):
     page.evaluate("""async()=> (await import('./ai/store.js')).savePrefs('claude',{enabled:false,training:false})""")
     before = len(sent)
     click('[data-action=send]')
-    expect(loc('.aiPrivacy')).to_contain_text('Только переписка')
+    expect(loc('#notice')).to_contain_text('Настройки передачи данных изменились')
+    expect(loc('.aiPrivacy')).to_have_count(0)
     assert before == len(sent)
     click('[data-action=send]')
     expect(loc('.aiReply [data-preview]')).to_have_count(3)
@@ -318,8 +321,75 @@ def exercise(page):
     print('OK expiry, revocation, logout; no page errors')
 
 
+def check_startup(browser):
+    page = browser.new_page(viewport=dict(width=390, height=844), is_mobile=True, has_touch=True)
+    page.set_default_timeout(6000)
+    page.on('pageerror', lambda e: failures.append(str(e)))
+    page.route(worker+'**', mock)
+    page.goto(url)
+    page.wait_for_selector('#cal')
+    # Upgrade a v1 database containing a session, archive, message and draft.
+    page.evaluate("""() => new Promise((ok,no)=>{
+      const req=indexedDB.open('kgrv-ai',1)
+      req.onupgradeneeded=()=>{
+        const db=req.result
+        const prefs=db.createObjectStore('prefs')
+        prefs.put('test-session','session')
+        const chats=db.createObjectStore('chats',{keyPath:'id'})
+        chats.createIndex('assistant','key')
+        const messages=db.createObjectStore('messages')
+        for(const [key,model] of [['claude','claude-sonnet-5'],['chatgpt','gpt-6-luna']]){
+          for(let i=0;i<1000;i++){
+            const id=key+i
+            chats.add({id,key,model,effort:'',updated:i,created:1,rev:1,count:1,
+                       draft:'Черновик '+i,title:'Диалог',archived:i===999})
+          }
+          messages.add({role:'user',time:1,content:'Сохранено'},[key+'998',0])
+        }
+      }
+      req.onsuccess=()=>{req.result.close();ok()}
+      req.onerror=()=>no(req.error)
+    })""")
+    # Hold both network reads open. No generation while access is pending.
+    page.evaluate("""()=>{
+      const original=window.fetch
+      window.calls=[]
+      window.fetch=async (url,options)=>{
+        const path=String(url).split('/').pop()
+        if(['status','models'].includes(path)){
+          calls.push(path)
+          await window.hold
+        }
+        return original(url,options)
+      }
+    }""")
+    for key in ['claude', 'chatgpt']:
+        ms = page.evaluate("""key=>{
+          window.calls=[]
+          window.hold=new Promise(ok=>window.release=ok)
+          const t=performance.now()
+          document.querySelector('[data-ai='+key+']').click()
+          if(!document.querySelector('#aiSpace[open] .aiComposer'))throw Error('late shell')
+          return performance.now()-t
+        }""", key)
+        expect(page.locator('.aiComposer textarea')).to_have_value('Черновик 998')
+        expect(page.locator('.aiText')).to_have_text('Сохранено')
+        expect(page.locator('[data-action=send]')).to_be_disabled()
+        expect(page.locator('.aiFooter')).not_to_contain_text('triklz27.ru')
+        expect(page.locator('.aiName')).not_to_contain_text('Тест')
+        assert page.evaluate("document.querySelector('.aiFooter').lastElementChild.matches('.aiComposer')")
+        assert sorted(page.evaluate("window.calls")) == ['models','status']
+        page.evaluate("window.release()")
+        expect(page.locator('[data-action=send]')).to_be_enabled()
+        print(f'OK {key} synchronous open handler {ms:.1f} ms, v1 data preserved, parallel checks')
+        page.click('[data-action=back]')
+    assert not failures, failures
+    page.close()
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which('chromium'))
+    check_startup(browser)
     mobile = browser.new_page(viewport=dict(width=390, height=844), is_mobile=True, has_touch=True, reduced_motion='reduce')
     try:
         exercise(mobile)

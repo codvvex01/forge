@@ -20,7 +20,6 @@ export function subscription(status){
  return lines.join(' · ')
 }
 
-export const action=(act,glyph,title,cls='')=>`<button type="button" class="${cls}" data-action="${act}" aria-label="${title}" title="${title}">${icon(glyph,20)}</button>`
 const textButton=(name,title,glyph,cls='')=>`<button type="button" data-do="${name}" class="btn ${cls}">${icon(glyph,17)}${title}</button>`
 function panel(title,content){
  const root=sheet(`<h2>${esc(title)}</h2><div class="stack aiPanel">${content}</div>`)
@@ -139,9 +138,11 @@ const toggle=(field,label,value)=>`<label class="between line"><span>${label}</s
 export function settings(view){
  const {prefs,key,access}=view
  const el=panel('Настройки · '+assistants[key],`<h3>kgrv AI</h3>
- <p class="muted small">${esc(subscription(access.status))}</p>
+ <p class="muted small" data-subscription>${view.checking?'Проверяем доступ…':esc(subscription(access.status))}</p>
  ${textButton('access',active(access.status)?'Обновить подписку':'Подключить доступ','shield')}
  ${view.hasSession?textButton('logout','Выйти из обоих ассистентов','back'):''}
+ <h3>Конфиденциальность</h3>
+ <p class="muted small">Сообщение и недавнюю переписку обрабатывает сторонний поставщик triklz27.ru. Ниже можно выбрать дополнительные данные.</p>
  ${toggle('training','Использовать данные тренировок',prefs.training)}
  <p class="muted small">При отправке сообщения поставщик triklz27.ru получит выборку из текущей программы, до трёх тренировок с весами, подходами и отдыхом, динамику объёма, последний рекорд и два последних замера тела. Фото, профиль и заметки исключены.</p>
  ${toggle('enabled','Использовать память',prefs.enabled)}
@@ -185,4 +186,6 @@ export function settings(view){
    closeSheet();await view.signOut()
   }
  })
+ el.querySelector('[data-do=access]').disabled=!!view.checking
+ return el
 }

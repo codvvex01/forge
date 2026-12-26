@@ -1,4 +1,4 @@
-const VERSION='kgrv-ai-1'
+const VERSION='kgrv-ai-2'
 const FILES=[
   "ai/api.js",
   "ai/chat.css",
@@ -9,6 +9,7 @@ const FILES=[
   "ai/openai.svg",
   "ai/panels.js",
   "ai/render.js",
+  "ai/shell.js",
   "ai/store.js",
   "ai/vendor/text.js",
   "ai/workout.js",

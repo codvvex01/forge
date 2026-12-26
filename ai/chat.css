@@ -6,8 +6,8 @@
 #aiSpace[data-assistant=claude]{--accent:#f58b61;--tint:241,119,67}
 #aiSpace::before{display:none}
 #aiSpace::backdrop{background:#000;backdrop-filter:none}
-#aiSpace[open] .aiShell{animation:aiIn calc(.42s * var(--motion)) cubic-bezier(.15,.83,.3,1.08)}
-@keyframes aiIn{from{opacity:0;transform:translateY(14px) scale(.99)}}
+#aiSpace[open] .aiShell{animation:aiIn calc(.16s * var(--motion)) cubic-bezier(.15,.83,.3,1.08)}
+@keyframes aiIn{from{opacity:.82;transform:translateY(4px)}}
 .aiShell{
  height:100%;display:flex;flex-direction:column;min-width:0;
  padding:max(9px,env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left)
@@ -113,7 +113,6 @@
 .aiComposer button{background:var(--accent);color:black}
 .aiComposer button svg{stroke-width:2.5}
 .aiComposer button[data-action=stop] svg{fill:currentColor;width:16px}
-.aiPrivacy{display:block;margin:auto;font-size:.71rem;color:#a6a7af;min-height:32px}
 .aiPanel pre{white-space:pre-wrap;color:var(--muted)}
 .aiPanel label.between{display:flex;cursor:pointer;color:inherit;font-size:.97rem}
 .aiPanel input[type=checkbox]{width:22px;height:22px;flex:none}
@@ -127,7 +126,7 @@
 @media(max-height:500px){
  .aiHeader{padding-bottom:2px}.aiHeader .circle{width:36px;height:36px;min-height:36px}
  .aiChoices{padding-bottom:2px}.aiChoices button{min-height:30px;padding-block:4px}
- .aiFooter{padding-bottom:2px}.aiPrivacy{min-height:23px}
+ .aiFooter{padding-bottom:2px}
  .aiStart .aiEmblem{display:none}
 }
 @media(hover:hover){.aiHeader button:hover,.aiActions button:hover,.aiStart button:hover{color:white;background-color:#ffffff0b;border-radius:18px}}

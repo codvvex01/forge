@@ -69,15 +69,18 @@ export async function readStatus(signal,bearer){
  const value=bearer??await token()
  return value?json(await request('status',value,signal)):null
 }
+// Both reads require the same session. No generation can start until
+// both responses are validated. Private responses are never cached.
 async function inspect(bearer,signal){
- const status=await readStatus(signal,bearer)
- if(!active(status))return {status,models:new Map()}
- const data=await json(await request('models',bearer,signal))
- return {status,models:catalog(data.data)}
+ const [status,data]=await Promise.all([
+  readStatus(signal,bearer),
+  request('models',bearer,signal).then(json)
+ ])
+ return {status,models:active(status)?catalog(data.data):new Map()}
 }
-export async function checkAccess(signal){
- const bearer=await token()
- return bearer?inspect(bearer,signal):{status:null,models:new Map()}
+export async function checkAccess(signal,bearer){
+ const value=bearer??await token()
+ return value?inspect(value,signal):{status:null,models:new Map()}
 }
 
 export function validateSelection({status,models},key,model,effort){

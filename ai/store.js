@@ -16,12 +16,16 @@ function result(req){
  return new Promise((ok,no)=>{req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)})
 }
 async function open(){
- const req=indexedDB.open('kgrv-ai',1)
- req.onupgradeneeded=()=>{
+ const req=indexedDB.open('kgrv-ai',2)
+ req.onupgradeneeded=({oldVersion})=>{
   const db=req.result
-  db.createObjectStore('chats',{keyPath:'id'}).createIndex('assistant','key')
-  db.createObjectStore('messages')
-  db.createObjectStore('prefs')
+  if(oldVersion===0){
+   db.createObjectStore('chats',{keyPath:'id'}).createIndex('assistant','key')
+   db.createObjectStore('messages')
+   db.createObjectStore('prefs')
+  }
+  // Existing messages, drafts, settings and sessions stay in their stores.
+  req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
@@ -42,7 +46,28 @@ const read=(store,fn)=>transaction([store],'readonly',s=>result(fn(s)))
 const range=(chat,from=0,to=Infinity)=>IDBKeyRange.bound([chat.id,from],[chat.id,to])
 export const list=key=>read('chats',s=>s.index('assistant').getAll(key))
 export const messages=(chat,from=0,to=Infinity)=>read('messages',s=>s.getAll(range(chat,from,to)))
-export const preferences=async key=>(await read('prefs',s=>s.get(key)))||{memory:{},enabled:false,training:false}
+const defaults=()=>({memory:{},enabled:false,training:false})
+export const preferences=async key=>(await read('prefs',s=>s.get(key)))||defaults()
+export async function startup(key){
+ const [prefs,bearer]=await transaction(['prefs'],'readonly',s=>
+  Promise.all([result(s.get(key)),result(s.get(sessionKey))]))
+ return {prefs:prefs||defaults(),bearer}
+}
+export async function latest(key){
+ await queue
+ let latest
+ await transaction(['chats'],'readonly',s=>{
+  const bounds=IDBKeyRange.bound([key,0],[key,Infinity])
+  const request=s.index('recent').openCursor(bounds,'prev')
+  request.onsuccess=()=>{
+   const cursor=request.result
+   if(!cursor)return
+   if(cursor.value.archived)cursor.continue()
+   else latest=cursor.value
+  }
+ })
+ return latest
+}
 // Model changes in a stale tab must never restore an old consent or memory.
 export const savePrefs=(key,patch)=>transaction(['prefs'],'readwrite',s=>{
  const req=s.get(key)

@@ -24,7 +24,7 @@ export function profile(host){
  ${range('Интенсивность стекла','glass')}${range('Плотность фона','opacity')}${range('Анимации','motion')}${range('Размер текста','font',14,21,1)}</div></section>
  <section><h2>Управление данными</h2>
  <div class="group">${link('backup','Полная копия с фото','download')}${link('lite','Копия без фотографий','copy')}${link('import','Импорт копии','upload')}<input type="file" id="file" accept=".json,application/json" hidden>${link('undo','Локальный снимок','history')}</div>
- <p>Данные хранятся на устройстве. Браузер может очистить хранилище. Регулярно сохраняйте копию отдельным файлом. Чаты и память kgrv AI хранятся отдельно. Экспорт чатов доступен в истории каждого ассистента, удаление данных ИИ — в его настройках.</p>
+ <p>Данные хранятся на устройстве. Браузер может очистить хранилище. Регулярно сохраняйте копию отдельным файлом.</p>
  <div class="group">${link('wipe','Очистить данные','trash')}</div></section>
  </div></section>`
  pickers(host)
