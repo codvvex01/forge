@@ -105,6 +105,15 @@ html[data-paint] #nav .nav-shell{
  -webkit-backdrop-filter:blur(var(--blur)) saturate(135%);
  backdrop-filter:blur(var(--blur)) saturate(135%) var(--map,contrast(1));
 }
+/* Some compositors accept backdrop-filter but skip the blur in software.
+   Without a displacement map, protect the central row and keep the rim clear. */
+html[data-paint] #nav .nav-shell:not([style*="--map"]){
+ --transmission:var(--p-dock,.76);
+ --density:calc(100% - var(--transmission)*12% - var(--transmission)*var(--transmission)*26%);
+ -webkit-backdrop-filter:blur(var(--blur));
+ backdrop-filter:blur(var(--blur));
+ background-image:linear-gradient(to bottom,var(--edge-light),transparent 6% 92%,var(--edge-rim))
+}
 html[data-paint] #nav .nav-shell::after{
  background:linear-gradient(154deg,var(--edge-rim),var(--edge-light) 12%,transparent 42%,var(--edge-rim) 74%,var(--edge-light));
  opacity:var(--p-shine,calc(.62 + .38 * var(--glass,.9)))
@@ -125,7 +134,7 @@ html[data-paint] #nav button :is(span,svg){background:none;-webkit-text-stroke:0
 html[data-paint] #nav button:not([aria-current],[data-hover]) svg{color:var(--ui-navIcon)}
 html[data-paint] #nav button:focus-visible{outline-color:var(--ui-active)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- html[data-paint] #nav .nav-shell{--density:calc(100% - var(--p-dock,.55)*19%)}
+ html[data-paint] #nav .nav-shell:not([style*="--map"]){--density:calc(100% - var(--p-dock,.55)*19%)}
 }
 
 /* Range tracks share one geometry. The photo comparison overlay is a
