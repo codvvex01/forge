@@ -1,0 +1,188 @@
+import {sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js'
+import {assistants,models,modelFor,levels} from './models.js'
+import {active} from './api.js'
+import {sharedData} from './workout.js'
+import * as db from './store.js'
+
+export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
+export function subscription(status){
+ if(!active(status))return status?'Подписка неактивна':'Доступ не подключён'
+ const lines=[status.expires_at===null?'Бессрочная подписка':'Доступ до '+date(status.expires_at)]
+ if(Number.isFinite(status.requests_today))lines.push('Запросов сегодня — '+status.requests_today)
+ const limits=status.limits||{}
+ const daily=limits.requests_per_day??limits.daily_requests??limits.max_requests_per_day
+ const left=limits.remaining_requests??limits.requests_remaining??status.requests_remaining
+ if(Number.isFinite(left))lines.push('Осталось запросов — '+left)
+ else if(Number.isFinite(daily)&&Number.isFinite(status.requests_today))
+  lines.push('Осталось запросов сегодня — '+Math.max(0,daily-status.requests_today))
+ const tokens=limits.remaining_tokens??limits.tokens_remaining??status.tokens_remaining
+ if(Number.isFinite(tokens))lines.push('Осталось токенов — '+tokens)
+ return lines.join(' · ')
+}
+
+export const action=(act,glyph,title,cls='')=>`<button type="button" class="${cls}" data-action="${act}" aria-label="${title}" title="${title}">${icon(glyph,20)}</button>`
+const textButton=(name,title,glyph,cls='')=>`<button type="button" data-do="${name}" class="btn ${cls}">${icon(glyph,17)}${title}</button>`
+function panel(title,content){
+ const root=sheet(`<h2>${esc(title)}</h2><div class="stack aiPanel">${content}</div>`)
+ return root.querySelector('.aiPanel')
+}
+export function localError(e){
+ toast(e.message==='conflict'?'Чат изменён в другой вкладке. Откройте его заново.':'Не удалось сохранить данные чата. Проверьте свободное место.')
+}
+function bind(root,handlers){
+ root.onclick=async event=>{
+  const button=event.target.closest('button[data-do]')
+  if(!button||button.disabled)return
+  button.disabled=true
+  try{await handlers[button.dataset.do](button)}
+  catch(e){localError(e)}
+  finally{button.disabled=false}
+ }
+}
+export function modelList(access,key){
+ const known=active(access.status)
+ return models[key].map(([id,label,cost])=>`<div class="between small line"><span>${label}${known&&!access.models.has(id)?' · недоступна':''}</span><b>×${cost}</b></div>`).join('')
+}
+export const disclaimer='Названия и коэффициенты указаны поставщиком triklz27.ru. kgrv — независимое приложение.'
+export function chooseModel(view){
+ const {key,chat,access}=view
+ const known=active(access.status)
+ const el=panel('Модель',`<p class="muted small">${known?'По данным сервера.':'Доступность будет проверена после подключения.'} ${disclaimer}</p>
+ <div>${models[key].map(([id,label,cost])=>`<button class="full line between" data-do="model" data-id="${id}" ${known&&!access.models.has(id)?'disabled':''}>
+ <span>${label}</span><span class="muted">×${cost} ${chat.model===id?icon('check',16):''}</span></button>`).join('')}</div>`)
+ bind(el,{model:async b=>{
+  const id=b.dataset.id
+  if(!modelFor(key,id))return
+  await view.select(id,id===chat.model&&access.models.get(id)?.includes(chat.effort)?chat.effort:'')
+  closeSheet()
+ }})
+}
+export function chooseEffort(view){
+ const {chat,access}=view
+ const allowed=access.models.get(chat.model)||[]
+ const el=panel('Уровень мышления',['',...allowed].map(value=>`<button data-do="effort" data-value="${value}" class="between line">${levels[value]||'По умолчанию'} ${chat.effort===value?icon('check'):''}</button>`).join(''))
+ bind(el,{effort:async b=>{await view.select(chat.model,b.dataset.value);closeSheet()}})
+}
+
+async function exportFile(view,chat){
+ const data=await db.exportData(view.key,chat)
+ download('kgrv-'+view.key+'-'+today()+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))
+}
+export async function historyPanel(view,archive=false,query=''){
+ await view.flush()
+ if(!view.dialog.open)return
+ const el=panel('Чаты · '+assistants[view.key],`<input type="search" aria-label="Поиск" placeholder="Поиск по чатам и сообщениям" value="${esc(query)}">
+ <div class="tabs"><button data-do="main" class="${archive?'':'active'}">Все чаты</button><button data-do="archive" class="${archive?'active':''}">Архив</button></div>
+ <div class="aiResults"></div><div class="row wrap">${textButton('export','Экспорт всех','download','grow')}${textButton('import','Импорт','upload','grow')}</div>
+ <input type="file" accept=".json,application/json" hidden><p class="small muted">Файл содержит переписку и черновики только ${assistants[view.key]}. Храните его в безопасном месте.</p>`)
+ const input=el.querySelector('input'),out=el.querySelector('.aiResults'),file=el.querySelector('[type=file]')
+ let seq=0,rows=[],timer
+ async function draw(){
+  const n=++seq
+  const current=()=>el.isConnected&&n===seq
+  const all=await db.search(view.key,input.value.trim().toLocaleLowerCase('ru'),current)
+  if(!current())return
+  rows=all.filter(c=>c.archived===archive).sort(db.sortChats)
+  out.innerHTML=rows.map((c,i)=>`<div class="row line"><button class="grow" data-do="open" data-n="${i}">
+  ${c.pinned?icon('star',15):''} <strong>${esc(db.titleOf(c))}</strong><small>${c.draft?'Черновик · ':''}${date(c.last||c.updated)}</small>
+  </button><button data-do="more" data-n="${i}" aria-label="Действия с чатом">${icon('more')}</button></div>`).join('')||'<p class="empty">Чатов нет</p>'
+ }
+ input.oninput=()=>{seq++;clearTimeout(timer);timer=setTimeout(()=>draw().catch(localError),180)}
+ const reload=()=>historyPanel(view,archive,input.value)
+ bind(el,{
+  main:()=>historyPanel(view,false,input.value),archive:()=>historyPanel(view,true,input.value),
+  open:b=>{closeSheet();return view.showChat(rows[b.dataset.n])},
+  more:b=>chatActions(view,rows[b.dataset.n],reload),
+  export:()=>exportFile(view),import:()=>file.click()
+ })
+ file.onchange=async()=>{
+  const selected=file.files[0];file.value=''
+  if(!selected)return
+  let records
+  try{
+   if(selected.size>32*1024*1024)throw Error()
+   records=db.parseData(view.key,await selected.text())
+  }catch{return toast('Проверьте формат, ассистента и размер файла (до 32 МБ).')}
+  if(!await confirmBox('Добавить чаты из файла ('+records.length+')? Существующие чаты сохранятся.', 'Импортировать'))return
+  try{await db.importChats(view.key,records);await draw();toast('Чаты импортированы')}
+  catch(e){localError(e)}
+ }
+ await draw()
+}
+function chatActions(view,c,back){
+ const el=panel('Действия с чатом',`<p class="small muted">Создан ${date(c.created)}<br>Последнее сообщение · ${c.last?date(c.last):'ещё нет'}</p>
+ <label>Название<input maxlength="150" value="${esc(db.titleOf(c))}"></label>
+ ${textButton('rename','Переименовать','edit')}
+ ${textButton('pin',c.pinned?'Открепить':'Закрепить','star')}
+ ${textButton('archive',c.archived?'Из архива':'В архив','archive')}
+ ${textButton('export','Экспорт чата','download')}
+ ${textButton('delete','Удалить чат','trash','danger')}
+ ${textButton('back','К истории','back')}`)
+ const update=async changes=>{
+  Object.assign(c,changes)
+  await db.saveChat(c)
+  if(view.chat?.id===c.id)view.chat=c
+  await back()
+ }
+ bind(el,{
+  back,rename:()=>{const title=el.querySelector('input').value.trim();return title?update({title}):toast('Введите название')},
+  pin:()=>update({pinned:!c.pinned}),archive:()=>update({archived:!c.archived}),
+  export:()=>exportFile(view,c),delete:async()=>{
+   if(!await confirmBox('Удалить чат «'+db.titleOf(c)+'» вместе с черновиком?', 'Удалить'))return
+   await db.deleteChat(c)
+   if(view.chat?.id===c.id)await view.showChat(db.newChat(view.key,view.prefs))
+   await back()
+  }
+ })
+}
+const toggle=(field,label,value)=>`<label class="between line"><span>${label}</span><input type="checkbox" role="switch" name="${field}" ${value?'checked':''}></label>`
+export function settings(view){
+ const {prefs,key,access}=view
+ const el=panel('Настройки · '+assistants[key],`<h3>kgrv AI</h3>
+ <p class="muted small">${esc(subscription(access.status))}</p>
+ ${textButton('access',active(access.status)?'Обновить подписку':'Подключить доступ','shield')}
+ ${view.hasSession?textButton('logout','Выйти из обоих ассистентов','back'):''}
+ ${toggle('training','Использовать данные тренировок',prefs.training)}
+ <p class="muted small">При отправке сообщения поставщик triklz27.ru получит выборку из текущей программы, до трёх тренировок с весами, подходами и отдыхом, динамику объёма, последний рекорд и два последних замера тела. Фото, профиль и заметки исключены.</p>
+ ${toggle('enabled','Использовать память',prefs.enabled)}
+ <p class="muted small">Заполняйте вручную. При включении эти записи также передаются с каждым запросом. Фрагменты прошлых ответов могут содержать эти данные. Для чистого контекста начните новый чат.</p>
+ ${Object.entries(db.memoryFields).map(([field,label])=>`<label>${label}<textarea rows="2" maxlength="700" name="${field}">${esc(prefs.memory[field])}</textarea></label>`).join('')}
+ <details><summary>Посмотреть дополнительные данные</summary><pre></pre></details>
+ ${textButton('save','Сохранить настройки','check','primary')}
+ ${textButton('clear','Очистить память','trash')}
+ ${textButton('wipe','Удалить данные '+assistants[key],'trash','danger')}`)
+ const input=name=>el.querySelector('[name="'+name+'"]')
+ const read=()=>({...prefs,training:input('training').checked,enabled:input('enabled').checked,
+  memory:Object.fromEntries(Object.keys(db.memoryFields).map(k=>[k,input(k).value.trim()]).filter(([,v])=>v))})
+ const preview=()=>{if(el.querySelector('details').open)el.querySelector('pre').textContent=JSON.stringify(sharedData(read()),null,2)}
+ el.querySelector('details').ontoggle=preview
+ el.oninput=preview
+ const commit=async ({enabled,training,memory})=>{
+  await db.savePrefs(key,{enabled,training,memory})
+  view.prefs=await db.preferences(key)
+  view.sync();closeSheet()
+ }
+ bind(el,{
+  save:async()=>{
+   const next=read()
+   const saved=await db.preferences(key)
+   if(['enabled','training','memory'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(prefs[k]))){
+    view.prefs=saved;view.sync();settings(view)
+    return toast('Настройки изменились в другой вкладке. Проверьте их ещё раз.')
+   }
+   if((next.training&&!prefs.training||next.enabled&&!prefs.enabled)&&!await confirmBox('Разрешить передачу выбранных данных поставщику triklz27.ru при каждом сообщении в '+assistants[key]+'?', 'Разрешить'))return
+   await commit(next)
+  },
+  clear:async()=>{if(await confirmBox('Удалить все записи памяти '+assistants[key]+'?', 'Очистить'))await commit({...await db.preferences(key),memory:{},enabled:false})},
+  wipe:async()=>{
+   if(!await confirmBox('Удалить все локальные чаты, черновики, память и настройки '+assistants[key]+'? Подписка и тренировки сохранятся.', 'Удалить'))return
+   await db.clearAssistant(key);closeSheet();view.prefs=await db.preferences(key)
+   await view.showChat(db.newChat(key))
+  },
+  access:()=>{closeSheet();return view.connect()},
+  logout:async()=>{
+   if(!await confirmBox('Завершить общую сессию? Для возврата понадобится действующий промокод. Локальные чаты сохранятся.', 'Выйти'))return
+   closeSheet();await view.signOut()
+  }
+ })
+}

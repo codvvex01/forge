@@ -1,4 +1,4 @@
-import {state,today,dateLabel,esc,icon,go} from './core.js'
+import {state,today,dateLabel,esc,icon,go,toast} from './core.js'
 import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './calendar.js'
 import {exerciseCount,setCount} from './editor.js'
 import {volume,latestRecord,fmt} from './stats.js'
@@ -28,7 +28,9 @@ export function home(host){
  const recovery=rest||(!focus&&complete)
  const label=next?(next.date===now?'Сегодня':next.date===add(now,1)?'Завтра':'Следующая')+' · '+dateLabel(next.date):''
  host.innerHTML=`<section class="home" data-date-local="${now}">
- <header class="between"><div class="brand">${logo}kgrv</div><div class="row"><button id="date">${date}</button><button class="circle" aria-label="Календарь" id="cal">${icon('calendar',19)}</button></div></header>
+ <header class="between"><div class="homeIdentity"><div class="brand">${logo}kgrv</div><button id="date">${date}</button></div><div class="row"><button class="circle" aria-label="Календарь" id="cal">${icon('calendar',19)}</button>
+ <button class="circle aiLaunch" data-ai="claude" aria-label="Claude"><img src="./ai/claude.svg" width="23" height="23" alt=""></button>
+ <button class="circle aiLaunch" data-ai="chatgpt" aria-label="ChatGPT"><img src="./ai/openai.svg" width="22" height="22" alt=""></button></div></header>
  <div class="between greeting wrap"><h1>${greeting}${state.profile.name?', '+esc(state.profile.name):''}!</h1>${status}</div>
  <div class="week">${week(start,7,now)}</div>
  <div class="dashboard"><div class="focusCol">
@@ -49,6 +51,10 @@ export function home(host){
  <button class="row full latest" id="latest">${icon('cup',25)}<div class="grow"><div class="small muted">Последний рекорд</div>${esc(record||'Пока нет рекордов')}</div>${icon('right',18)}</button></aside></div></section>`
  const on=(sel,fn)=>host.querySelectorAll(sel).forEach((b,i)=>b.onclick=()=>fn(b,i))
  on('#date,#cal',()=>calendar());on('[data-date]',b=>calendar(b.dataset.date,false))
+ on('[data-ai]',async b=>{
+  try{const ai=await import('./ai/chat.js');if(b.isConnected)await ai.openAssistant(b.dataset.ai)}
+  catch{toast('Не удалось открыть чат. Проверьте офлайн-файлы и доступ к хранилищу.')}
+ })
  on('#resume',()=>go(1));on('#begin',()=>today()===now?begin(item):home(host));on('#next',()=>calendar(next.date,false))
  on('.quick',(_,i)=>[timer,stopwatch,plates][i]());on('#stats,#latest',()=>go(2))
 }

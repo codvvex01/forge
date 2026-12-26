@@ -1,5 +1,18 @@
-const VERSION='baf9166c5225eee9'
+const VERSION='kgrv-ai-1'
 const FILES=[
+  "ai/api.js",
+  "ai/chat.css",
+  "ai/chat.js",
+  "ai/claude.svg",
+  "ai/clipboard.js",
+  "ai/models.js",
+  "ai/openai.svg",
+  "ai/panels.js",
+  "ai/render.js",
+  "ai/store.js",
+  "ai/vendor/text.js",
+  "ai/workout.js",
+
   "OFL.txt",
   "alert.wav",
   "app.js",
@@ -57,7 +70,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
 })()))
 self.addEventListener('fetch',event=>{
  const req=event.request
- if(req.method!=='GET'||!req.url.startsWith(ROOT))return
+ if(req.method!=='GET'||req.headers.has('Authorization')||req.cache==='no-store'||!req.url.startsWith(ROOT))return
  const path=req.url.slice(ROOT.length).split('?')[0]||'index.html'
  if(!FILES.includes(path))return
  event.respondWith((async()=>{
