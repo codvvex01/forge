@@ -32,10 +32,16 @@ jobs:
                 const src=await r.text()
                 console.log(path||'index',r.status(),r.headers()['last-modified'],r.headers()['age'],src.match(/<script [^>]+>|data-ai="\w+"|const VERSION=.*/g))
               }
-              for(const mode of ['fresh','reload']){
+              for(const mode of ['fresh','reload','offline']){
+                if(mode==='offline')await page.context().setOffline(true)
                 if(mode==='fresh')await page.goto(url)
                 else await page.reload()
-                await page.waitForTimeout(1000)
+                await page.locator('#cal').waitFor()
+                await page.evaluate(()=>document.fonts.ready)
+                await page.waitForTimeout(400)
+                assert.equal(await page.locator('script[type=module]').getAttribute('src'),'./app.js?v=kgrv-ai-3')
+                assert(await page.evaluate(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/kagirov/home.js?v=kgrv-ai-3'))))
+                assert(await page.evaluate(()=>[...document.styleSheets].some(s=>s.href?.endsWith('/kagirov/ai/chat.css?v=kgrv-ai-3'))))
                 const labels=await page.locator('.home header .row button').evaluateAll(bs=>bs.map(b=>b.ariaLabel))
                 console.log(mode,labels,errors)
                 await page.screenshot({path:mode+'.png'})
@@ -49,8 +55,25 @@ jobs:
                   await page.locator('#aiSpace [data-action=back]').click()
                   console.log(mode,name,'opened and closed')
                 }
-                await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope))
+                assert.equal(await page.evaluate(()=>navigator.serviceWorker.ready.then(r=>r.scope)),url)
+                const keys=await page.evaluate(()=>caches.keys())
+                console.log(mode,'cache',keys)
+                assert(keys.includes('forge:'+url+':kgrv-ai-3'))
+                if(mode==='reload'){
+                  await page.locator('[data-tab="4"]').click()
+                  await page.locator('.preferences').waitFor()
+                  await page.locator('[data-tab="0"]').click()
+                  await page.locator('#cal').waitFor()
+                  assert.equal(await page.locator('[data-ai]').count(),2)
+                }
               }
+              await page.context().setOffline(false)
+              await page.setViewportSize({width:1366,height:850})
+              await page.reload()
+              await page.locator('.home [data-ai="chatgpt"]').waitFor()
+              assert.equal(await page.locator('[data-ai]:visible').count(),2)
+              await page.waitForTimeout(500)
+              await page.screenshot({path:'desktop.png'})
               assert.deepEqual(errors,[])
             }finally{await browser.close()}
           })().catch(e=>{console.error(e);process.exitCode=1})
