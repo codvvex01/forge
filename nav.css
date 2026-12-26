@@ -51,6 +51,11 @@ html[data-light] #nav {--contact:#0005}
   -webkit-backdrop-filter:blur(12px) saturate(145%);
   backdrop-filter:blur(12px) saturate(145%);
 }
+/* Software WebKit and Firefox may accept blur() but draw a sharp
+   backdrop. Bound transmission there even when transparency is maximal. */
+#nav[data-glass-fallback] .nav-shell::before {
+  --density:calc(100% - var(--transmission)*3%);
+}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   #nav .nav-shell::before {background:var(--dock)}
 }

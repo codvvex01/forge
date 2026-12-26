@@ -37,6 +37,7 @@ export function initNav(element,onChange) {
     <div aria-hidden="true" class="nav-lens"><canvas></canvas></div>
     ${tabs.map(([title,path],i)=>`<button type="button" data-tab="${i}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg><span>${title}</span></button>`).join('')}
   </div>`;
+  element.toggleAttribute('data-glass-fallback',!mapsAvailable);
   const rail=element.querySelector('.nav-rail');
   const lens=rail.querySelector('.nav-lens');
   const buttons=[...rail.querySelectorAll('button')];
