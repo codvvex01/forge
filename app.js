@@ -2,7 +2,7 @@ import {today,state,initDB,closeSheet,toast,esc,confirmBox} from './core.js'
 import {seed} from './catalog.js'
 import {initNav} from './nav.js'
 import {apply} from './appearance.js'
-import {home} from './home.js?v=kgrv-ai-3'
+import {home} from './home.js?v=kgrv-ai-4'
 import {renderProgress} from './stats.js'
 import {tick} from './tools.js'
 const pane=document.querySelector('#app'),host=document.querySelector('#content')
@@ -39,7 +39,7 @@ function checkDate(){
  midnight.setHours(24,0,0,50)
  rollover=setTimeout(checkDate,Math.max(50,midnight-Date.now()))
 }
-const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-ai-3')]
+const sections=[null,()=>import('./training.js'),null,()=>import('./diary.js'),()=>import('./profile.js?v=kgrv-ai-4')]
 const warm=new Map()
 function load(index){
  if(!warm.has(index))warm.set(index,sections[index]().catch(error=>{warm.delete(index);throw error}))

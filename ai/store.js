@@ -16,7 +16,7 @@ function result(req){
  return new Promise((ok,no)=>{req.onsuccess=()=>ok(req.result);req.onerror=()=>no(req.error)})
 }
 async function open(){
- const req=indexedDB.open('kgrv-ai',2)
+ const req=indexedDB.open('kgrv-ai',3)
  req.onupgradeneeded=({oldVersion})=>{
   const db=req.result
   if(oldVersion===0){
@@ -25,7 +25,8 @@ async function open(){
    db.createObjectStore('prefs')
   }
   // Existing messages, drafts, settings and sessions stay in their stores.
-  req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
+  if(oldVersion<3)db.createObjectStore('files')
+  if(oldVersion<2)req.transaction.objectStore('chats').createIndex('recent',['key','updated'])
  }
  const db=await result(req)
  db.onversionchange=()=>{db.close();connection=null}
@@ -77,13 +78,30 @@ export const savePrefs=(key,patch)=>transaction(['prefs'],'readwrite',s=>{
 // Serialize draft snapshots with message writes. Never replace a newer
 // revision from another tab, or recreate a chat deleted in another tab.
 let queue=Promise.resolve()
-function change(chat,rows,remove){
+const fileKeys=chat=>IDBKeyRange.bound([chat.id],[chat.id,[]])
+export const attachment=(chat,file)=>read('files',s=>s.get([chat.id,file.id]))
+export const preview=row=>(row?.content?.trim()||row?.files?.map(f=>f.name).join(', ')||'').slice(0,120)
+function change(chat,rows,{add=[],drop=[],source}={}){
  const snapshot=structuredClone(chat),batch=rows&&structuredClone(rows)
- const job=queue.then(()=>transaction(['chats','messages'],'readwrite',(chats,items,t)=>{
+ const job=queue.then(()=>transaction(['chats','messages','files'],'readwrite',(chats,items,files,t)=>{
   const check=chats.get(chat.id)
   check.onsuccess=()=>{
    if((check.result?.rev||0)!==chat.rev){t.abort();return}
-   if(remove){chats.delete(chat.id);items.delete(range(chat));return}
+   if(check.result&&check.result.key!==chat.key){t.abort();return}
+   for(const f of add)files.add(f,[chat.id,f.id])
+   for(const f of drop)files.delete([chat.id,f.id])
+   if(source){
+    // Branches own independent copies so deleting either chat is safe.
+    if(source.key!==chat.key){t.abort();return}
+    const refs=[...(snapshot.files||[]),...batch.flatMap(([,row])=>row.files||[])]
+    for(const f of refs){
+     const read=files.get([source.id,f.id])
+     read.onsuccess=()=>{
+      if(!read.result){t.abort();return}
+      files.add(read.result,[chat.id,f.id])
+     }
+    }
+   }
    snapshot.rev=chat.rev+1
    chats.put(snapshot)
    if(batch)for(const [i,row] of batch)items.put(row,[chat.id,i])
@@ -92,33 +110,80 @@ function change(chat,rows,remove){
  queue=job.catch(()=>{})
  return job
 }
-export function saveChat(chat,rows){
+export function saveChat(chat,rows,changes){
  chat.updated=Date.now()
- return change(chat,rows,false)
+ if(rows?.length)chat.preview=preview(rows.at(-1)[1])
+ return change(chat,rows,changes)
 }
-export const deleteChat=chat=>change(chat,null,true)
-export async function search(key,query,isCurrent){
- const chats=await list(key)
- if(query){
-  const has=text=>text.toLocaleLowerCase('ru').includes(query)
-  const matched=new Set(chats.filter(c=>has(c.title)||has(c.draft)).map(c=>c.id))
-  await transaction(['messages'],'readonly',s=>{
-   for(const c of chats){
-    if(matched.has(c.id))continue
-    const req=s.openCursor(range(c))
-    req.onsuccess=()=>{
-     const cursor=req.result
-     if(!cursor||!isCurrent())return
-     if(has(cursor.value.content))matched.add(c.id)
-     else cursor.continue()
+
+// A stale confirmation must never delete a newly written chat or attachments.
+export async function removeChats(key,selection){
+ await queue
+ return transaction(['chats','messages','files'],'readwrite',(chats,items,files,t)=>{
+  for(const {id,rev} of selection){
+   const req=chats.get(id)
+   req.onsuccess=()=>{
+    const c=req.result
+    if(!c||c.key!==key||c.rev!==rev){t.abort();return}
+    items.delete(range(c));files.delete(fileKeys(c));chats.delete(id)
+   }
+  }
+ })
+}
+export async function historySelection(key){
+ await queue
+ const selected=[]
+ await transaction(['chats'],'readonly',chats=>{
+  const req=chats.index('assistant').openCursor(key)
+  req.onsuccess=()=>{
+   const cur=req.result
+   if(cur){const {id,rev}=cur.value;selected.push({id,rev});cur.continue()}
+  }
+ })
+ return selected
+}
+
+// Fetch one page of metadata. Scan message bodies only for a search.
+// IndexedDB cursors can stop as soon as the user changes the query.
+export async function historyPage(key,archive,query,ascending,current,after){
+ const rows=[],has=s=>s?.toLocaleLowerCase('ru').includes(query)
+ const step=ascending?1:-1
+ let next
+ await transaction(['chats','messages'],'readonly',(chats,items)=>{
+  function pass(pin,mark){
+   const lo=[key,ascending&&mark?mark.updated:0],hi=[key,!ascending&&mark?mark.updated:Infinity]
+   const request=chats.index('recent').openCursor(IDBKeyRange.bound(lo,hi),ascending?'next':'prev')
+   request.onsuccess=()=>{
+    if(!current())return
+    const cur=request.result
+    if(!cur){if(pin)pass(false);return}
+    const c=cur.value
+    if(!!c.archived!==archive||!!c.pinned!==pin||
+     mark&&c.updated===mark.updated&&step*indexedDB.cmp(c.id,mark.id)<=0)return cur.continue()
+    const collect=()=>{
+     if(rows.length===40){next=rows.at(-1);return}
+     rows.push(c)
+     if(c.count&&!c.preview){
+      const last=items.get([c.id,c.count-1])
+      last.onsuccess=()=>{c.preview=preview(last.result)}
+     }
+     cur.continue()
+    }
+    if(!query||has(c.title)||has(c.draft)||has(c.preview))return collect()
+    const scan=items.openCursor(range(c))
+    scan.onsuccess=()=>{
+     if(!current())return
+     const item=scan.result
+     if(!item)return cur.continue()
+     if(has(item.value.content)||item.value.files?.some(f=>has(f.name)))collect()
+     else item.continue()
     }
    }
-  })
-  return chats.filter(c=>matched.has(c.id))
- }
- return chats
+  }
+  pass(after?!!after.pinned:true,after)
+ })
+ return {rows,next}
 }
-export const sortChats=(a,b)=>Number(b.pinned)-Number(a.pinned)||b.updated-a.updated
 
 // Project both directions onto a small, explicit schema. No preferences,
 // identifiers, session fields, workout payloads or system messages.
@@ -160,12 +225,12 @@ export function importChats(key,records){
 }
 export async function clearAssistant(key){
  await queue
- return transaction(['chats','messages','prefs'],'readwrite',(chats,items,prefs)=>{
+ return transaction(['chats','messages','prefs','files'],'readwrite',(chats,items,prefs,files)=>{
   prefs.delete(key)
   const req=chats.index('assistant').openCursor(key)
   req.onsuccess=()=>{
    const cur=req.result
-   if(cur){items.delete(range(cur.value));cur.delete();cur.continue()}
+   if(cur){items.delete(range(cur.value));files.delete(fileKeys(cur.value));cur.delete();cur.continue()}
   }
  })
 }

@@ -1,6 +1,9 @@
-const VERSION='kgrv-ai-3'
+const VERSION='kgrv-ai-4'
 const FILES=[
   "ai/api.js",
+  "ai/attachments.js",
+  "ai/files.js",
+  "ai/documents.js",
   "ai/chat.css",
   "ai/chat.js",
   "ai/claude.svg",
@@ -58,7 +61,8 @@ const FILES=[
   "training.js",
   "trend.svg"
 ]
-// cache logic
+// Cache document parsers only on first use. Saved previews never depend on these.
+const parsers=['ai/vendor/pdf.js','ai/vendor/pdf.worker.js','ai/vendor/office.js']
 const ROOT=self.registration.scope
 const PREFIX='forge:'+ROOT+':'
 const CACHE=PREFIX+VERSION
@@ -85,10 +89,15 @@ self.addEventListener('fetch',event=>{
  const req=event.request
  if(req.method!=='GET'||req.headers.has('Authorization')||req.cache==='no-store'||!req.url.startsWith(ROOT))return
  const path=req.url.slice(ROOT.length).split('?')[0]||'index.html'
- if(!FILES.includes(path))return
+ if(!FILES.includes(path)&&!parsers.includes(path))return
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE)
   const hit=await cache.match(asset(path))
+  if(!hit&&parsers.includes(path)){
+   const response=await fetch(asset(path),{cache:'reload',redirect:'error'})
+   if(response.ok)await cache.put(asset(path),response.clone()).catch(()=>{})
+   return response
+  }
   if(!hit)return fetch(req)
   const range=req.headers.get('Range')?.match(/^bytes=(\d+)-(\d*)$/)
   if(range){

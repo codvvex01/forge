@@ -1,11 +1,12 @@
 import {icon,esc,toast,confirmBox} from '../core.js'
 import {assistants,mark,modelFor,models,levels} from './models.js'
-import * as db from './store.js'
-import * as api from './api.js'
-import {prompt} from './workout.js'
-import {action,layout} from './shell.js'
+import * as db from './store.js?v=kgrv-ai-4'
+import * as api from './api.js?v=kgrv-ai-4'
+import {prompt} from './workout.js?v=kgrv-ai-4'
+import {action,layout} from './shell.js?v=kgrv-ai-4'
+import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js'
 import {copy} from './clipboard.js'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-ai-4'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -82,6 +83,7 @@ class Workspace{
   cancelAnimationFrame(this.resizeFrame)
   cancelAnimationFrame(this.renderFrame)
   this.flush().catch(localError)
+  this.processing?.abort()
   this.events.abort()
   this.refreshTask?.abort()
   this.task?.abort()
@@ -98,8 +100,9 @@ class Workspace{
   if(act==='bottom')return this.bottom(true)
   if(act==='older')return this.older()
   if(act==='copy')return copy(this.copies.get(button.closest('article')))
-  if(this.task)return
+  if(this.task||this.processing||this.switching)return
   switch(act){
+   case 'attach':return pick(this)
    case 'local':return this.resume()
    case 'connect':return this.connect()
    case 'settings':
@@ -136,7 +139,7 @@ class Workspace{
   this.sync()
   try{
    const next=statusOnly
-    ?{status:await api.readStatus(controller.signal),models:this.access.models}
+    ?{...this.access,status:await api.readStatus(controller.signal)}
     :await api.checkAccess(controller.signal,bearer)
    if(controller.signal.aborted)return
    this.setAccess(next)
@@ -281,8 +284,18 @@ class Workspace{
   finally{if(pending===this.saving)this.saving=null}
  }
  async showChat(chat){
-  await this.flush()
+  // While a draft is committing, the previous editor must not accept input
+  // intended for the next chat. Restore it if the transaction fails.
+  const previous=this.$('.aiComposer textarea')
+  if(previous&&(this.dirty||this.saving)){
+   this.switching=true
+   previous.disabled=true
+   try{await this.flush()}
+   catch(e){previous.disabled=false;throw e}
+   finally{this.switching=false}
+  }
   if(!this.dialog.open)return
+  this.$('.aiFileMenu')?.hideMenu?.()
   const page=++this.page
   this.chat=chat
   this.$('.aiName').title=db.titleOf(chat)
@@ -316,6 +329,7 @@ class Workspace{
    this.follow=scroll.scrollHeight-scroll.scrollTop-scroll.clientHeight<70
    if(scroll.isConnected)this.$('.aiJump').hidden=this.follow
   }
+  showFiles(this)
   if(chat.draft)this.resize()
   this.sync()
   const box=this.$('.aiMessages')
@@ -347,7 +361,7 @@ class Workspace{
   if(this.follow)this.bottom()
  }
  sync(){
-  const busy=!!this.task
+  const busy=!!this.task||!!this.processing
   if(!this.chat&&!this.$('form'))return
   for(const b of this.dialog.querySelectorAll('.aiHeader button:not([data-action=back]),.aiChoices button,[data-action=connect],[data-action=local]'))b.disabled=busy
   const form=this.$('form')
@@ -375,16 +389,18 @@ class Workspace{
   else if(model&&!options)line.textContent='Эта модель недоступна. Выберите другую.'
   else if(effort&&!options?.includes(effort))line.textContent='Уровень недоступен. Выберите модель или уровень заново.'
   else line.textContent=''
-  this.$('[data-action=stop]').hidden=!busy
-  this.$('[data-action=send]').hidden=busy
+  this.$('[data-action=stop]').hidden=!this.task
+  this.$('[data-action=send]').hidden=!!this.task
+  refreshFiles(this)
   this.syncSend()
   this.$('.aiJump').hidden=this.follow
  }
  syncSend(){
-  const {model,effort,draft}=this.chat
+  const {model,effort,draft,files=[]}=this.chat
   const allowed=this.access.models.get(model)
   this.$('[data-action=send]').disabled=!!this.task||!!this.checking||!navigator.onLine||
-   !api.active(this.access.status)||!draft.trim()||!!(model&&!allowed)||!!(effort&&!allowed?.includes(effort))
+   !api.active(this.access.status)||!!this.processing||(!draft.trim()&&!files.length)||
+   !!(model&&files.some(f=>f.image)&&!this.access.vision?.has(model))||!!(model&&!allowed)||!!(effort&&!allowed?.includes(effort))
  }
  bottom(smooth=false){
   const scroll=this.$('.aiScroll')
@@ -425,6 +441,7 @@ class Workspace{
    ${user&&index===this.chat.count-1?'<button data-action="retry">Повторить отправку</button>':''}</div>`
   const text=el.querySelector('.aiText')
   text.textContent=row.content
+  if(user)attachHistory(this,el,row.files)
   if(!user&&!row.interrupted)this.formatLater(text,row.content)
   return el
  }
@@ -434,7 +451,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js').then(({render})=>{
+  import('./render.js?v=kgrv-ai-4').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
@@ -473,7 +490,8 @@ class Workspace{
   next.count=rows.length
   next.last=rows.at(-1)?.time||0
   next.draft=source.content
-  await db.saveChat(next,rows.map((row,i)=>[i,row]))
+  next.files=source.files||[]
+  await db.saveChat(next,rows.map((row,i)=>[i,row]),{source:chat})
   await this.showChat(next)
   if(edit)this.$('textarea').focus()
   else await this.send()
@@ -486,7 +504,8 @@ class Workspace{
   if(!model)return chooseModel(this)
   try{api.validateSelection(this.access,this.key,model,effort)}
   catch(e){return toast(api.errorText(e))}
-  const content=chat.draft.trim()
+  const files=chat.files||[]
+  const content=chat.draft.trim()||(files.length?'Проанализируй вложения.':'')
   if(!retry&&!content)return
   const task=this.begin(150000)
   const input=this.$('textarea'),box=this.$('.aiMessages')
@@ -506,23 +525,25 @@ class Workspace{
   try{
    input.readOnly=true
    await this.flush()
-   const [saved,previous]=await Promise.all([
-    db.preferences(this.key),db.messages(chat,Math.max(0,chat.count-18))
-   ])
+   const previous=await db.messages(chat,Math.max(0,chat.count-18))
+   const question=retry?previous.pop():{role:'user',content,time:Date.now(),model,files}
+   if(question?.role!=='user')return
+   const payload=await prepareMessage(this,question,task.signal)
+   if(!payload||task.signal.aborted)return
+   const saved=await db.preferences(this.key)
    if(['enabled','training','memory'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(this.prefs[k]))){
     this.prefs=saved
     return toast('Настройки передачи данных изменились. Проверьте их перед отправкой.')
    }
-   const question=retry?previous.pop():{role:'user',content,time:Date.now(),model}
-   if(question?.role!=='user')return
-   const messages=api.context(prompt(this.prefs),previous,question.content)
+   const messages=api.context(prompt(this.prefs),previous,payload.text)
    if(task.signal.aborted)return
    const now=question.time
    if(!retry){
-    const changes={...chat,count:chat.count+1,draft:'',last:now,title:chat.title||content.replace(/\s+/g,' ').slice(0,65)}
+    const changes={...chat,count:chat.count+1,draft:'',files:[],last:now,title:chat.title||(chat.draft.trim()||files[0]?.name||content).replace(/\s+/g,' ').slice(0,65)}
     await db.saveChat(changes,[[chat.count,question]])
     Object.assign(chat,changes)
     input.value=''
+    showFiles(this)
     this.resize()
     box.querySelector('.aiStart')?.remove()
     box.append(this.article(question,chat.count-1))
@@ -533,8 +554,9 @@ class Workspace{
    pending=document.createElement('article')
    pending.className='aiReply waiting'
    pending.innerHTML=`<div class="aiByline">${mark(this.key)}${modelFor(this.key,model)[1]}</div><div class="aiText"></div><span role="status">Готовлю ответ…</span>`
+   if(question.files?.length)pending.querySelector('[role=status]').textContent='Отправляю вложения…'
    box.append(pending);this.bottom()
-   await api.generate({key:this.key,model,effort,messages,signal:task.signal,append,onAccess:a=>this.setAccess(a)})
+   await api.generate({key:this.key,model,effort,messages,images:payload.images,signal:task.signal,append,onAccess:a=>this.setAccess(a)})
   }catch(e){
    if(e.status===401||e.status===403){this.setAccess(emptyAccess());this.hasSession=!!await db.token()}
    if(e.name==='QuotaExceededError'||e.message==='conflict')localError(e)

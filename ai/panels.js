@@ -1,8 +1,8 @@
 import {sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js'
 import {assistants,models,modelFor,levels} from './models.js'
-import {active} from './api.js'
-import {sharedData} from './workout.js'
-import * as db from './store.js'
+import {active} from './api.js?v=kgrv-ai-4'
+import {sharedData} from './workout.js?v=kgrv-ai-4'
+import * as db from './store.js?v=kgrv-ai-4'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -67,32 +67,104 @@ async function exportFile(view,chat){
  const data=await db.exportData(view.key,chat)
  download('kgrv-'+view.key+'-'+today()+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))
 }
-export async function historyPanel(view,archive=false,query=''){
+function timeGroup(c){
+ if(c.pinned)return 'Закреплённые'
+ const d=new Date(c.updated),day=new Date()
+ day.setHours(0,0,0,0)
+ if(d>=day)return 'Сегодня'
+ day.setDate(day.getDate()-1)
+ if(d>=day)return 'Вчера'
+ day.setDate(day.getDate()-6)
+ if(d>=day)return 'Последние 7 дней'
+ return d.toLocaleDateString('ru',{month:'long',year:'numeric'})
+}
+export async function historyPanel(view,archive=false,query='',asc=false,selected=new Map()){
  await view.flush()
  if(!view.dialog.open)return
  const el=panel('Чаты · '+assistants[view.key],`<input type="search" aria-label="Поиск" placeholder="Поиск по чатам и сообщениям" value="${esc(query)}">
  <div class="tabs"><button data-do="main" class="${archive?'':'active'}">Все чаты</button><button data-do="archive" class="${archive?'active':''}">Архив</button></div>
- <div class="aiResults"></div><div class="row wrap">${textButton('export','Экспорт всех','download','grow')}${textButton('import','Импорт','upload','grow')}</div>
- <input type="file" accept=".json,application/json" hidden><p class="small muted">Файл содержит переписку и черновики только ${assistants[view.key]}. Храните его в безопасном месте.</p>`)
+ <div class="between"><button class="aiLink" data-do="sort">${asc?'Сначала старые':'Сначала новые'}</button>
+ <button class="aiLink" data-do="select">${selected.size?'Отменить выбор':'Выбрать'}</button></div>
+ <button class="btn danger" data-do="remove" hidden></button>
+ <div class="aiResults"></div><button data-do="next" class="aiLink" hidden>Показать ещё</button>
+ <div class="row wrap">${textButton('export','Экспорт всех','download','grow')}${textButton('import','Импорт','upload','grow')}</div>
+ <input type="file" accept=".json,application/json" hidden><p class="small muted">Экспорт содержит текст переписки и черновиков ${assistants[view.key]} без вложений. Храните его в безопасном месте.</p>
+ ${textButton('clearHistory','Удалить всю историю '+assistants[view.key],'trash','danger')}`)
  const input=el.querySelector('input'),out=el.querySelector('.aiResults'),file=el.querySelector('[type=file]')
- let seq=0,rows=[],timer
- async function draw(){
+ const btn=name=>el.querySelector('[data-do='+name+']')
+ let seq=0,rows=[],timer,next,selecting=selected.size>0
+ function selection(){
+  btn('remove').hidden=!selected.size
+  btn('remove').textContent='Удалить выбранные ('+selected.size+')'
+  btn('select').textContent=selecting?'Отменить выбор':'Выбрать'
+  for(const b of out.querySelectorAll('[data-do=open]')){
+   b.querySelector('input').hidden=!selecting
+   b.querySelector('input').checked=selected.has(rows[b.dataset.n].id)
+   b.nextElementSibling.hidden=selecting
+  }
+ }
+ async function draw(more=false){
   const n=++seq
   const current=()=>el.isConnected&&n===seq
-  const all=await db.search(view.key,input.value.trim().toLocaleLowerCase('ru'),current)
+  const page=await db.historyPage(view.key,archive,input.value.trim().toLocaleLowerCase('ru'),asc,current,more?next:null)
   if(!current())return
-  rows=all.filter(c=>c.archived===archive).sort(db.sortChats)
-  out.innerHTML=rows.map((c,i)=>`<div class="row line"><button class="grow" data-do="open" data-n="${i}">
-  ${c.pinned?icon('star',15):''} <strong>${esc(db.titleOf(c))}</strong><small>${c.draft?'Черновик · ':''}${date(c.last||c.updated)}</small>
-  </button><button data-do="more" data-n="${i}" aria-label="Действия с чатом">${icon('more')}</button></div>`).join('')||'<p class="empty">Чатов нет</p>'
+  if(!more){rows=[];out.replaceChildren()}
+  next=page.next
+  btn('next').hidden=!next
+  let group=rows.length&&timeGroup(rows.at(-1))
+  const html=page.rows.map(c=>{
+   const i=rows.push(c)-1,label=timeGroup(c),heading=group===label?'':'<h3>'+esc(label)+'</h3>'
+   group=label
+   return `${heading}<div class="row line"><button class="grow row" data-do="open" data-n="${i}">
+    <input type="checkbox" tabindex="-1" aria-hidden="true" hidden>
+    <span class="grow"><strong>${c.pinned?icon('star',15):''} ${esc(db.titleOf(c))}</strong>
+    <small>${esc(c.preview||c.files?.[0]?.name||c.draft)}</small>
+    <small>${c.draft||c.files?.length?'Черновик · ':''}${date(c.last||c.updated)}</small></span>
+   </button><button data-do="more" data-n="${i}" aria-label="Действия с чатом">${icon('more')}</button></div>`
+  }).join('')
+  out.insertAdjacentHTML('beforeend',html||(!rows.length?'<p class="empty">Чатов нет</p>':''))
+  selection()
  }
  input.oninput=()=>{seq++;clearTimeout(timer);timer=setTimeout(()=>draw().catch(localError),180)}
- const reload=()=>historyPanel(view,archive,input.value)
+ const reload=()=>historyPanel(view,archive,input.value,asc,selected)
+ const actions=b=>chatActions(view,rows[b.dataset.n],reload,selected)
+ let hold
+ out.onpointerdown=e=>{
+  const b=e.target.closest('[data-do=open]')
+  if(!b||selecting||e.button!==0)return
+  const {clientX:x,clientY:y}=e
+  clearTimeout(hold)
+  hold=setTimeout(()=>{if(b.isConnected)actions(b)},500)
+  out.onpointermove=p=>{if(Math.hypot(p.clientX-x,p.clientY-y)>9)clearTimeout(hold)}
+ }
+ out.onpointercancel=out.onpointerup=out.onpointerleave=()=>clearTimeout(hold)
+ out.oncontextmenu=e=>{
+  const b=e.target.closest('[data-do=open]')
+  if(!b||selecting)return
+  e.preventDefault();clearTimeout(hold);actions(b)
+ }
+ const remove=async all=>{
+  const targets=all?await db.historySelection(view.key):[...selected.values()]
+  if(!targets.length)return toast('Чатов нет')
+  if(!await confirmBox(`Удалить ${all?'всю историю, включая архив':'выбранные чаты'} ${assistants[view.key]}? Чатов — ${targets.length}. Вложения и черновики этих чатов будут удалены.`,'Удалить'))return
+  await db.removeChats(view.key,targets)
+  if(targets.some(t=>t.id===view.chat?.id))await view.showChat(db.newChat(view.key,view.prefs))
+  selected.clear()
+  await reload()
+ }
  bind(el,{
-  main:()=>historyPanel(view,false,input.value),archive:()=>historyPanel(view,true,input.value),
-  open:b=>{closeSheet();return view.showChat(rows[b.dataset.n])},
-  more:b=>chatActions(view,rows[b.dataset.n],reload),
-  export:()=>exportFile(view),import:()=>file.click()
+  main:()=>historyPanel(view,false,input.value,asc,selected),archive:()=>historyPanel(view,true,input.value,asc,selected),
+  sort:()=>{asc=!asc;btn('sort').textContent=asc?'Сначала старые':'Сначала новые';return draw()},
+  next:()=>draw(true),remove:()=>remove(false),clearHistory:()=>remove(true),
+  select:()=>{selecting=!selecting;selected.clear();selection()},
+  open:b=>{
+   const c=rows[b.dataset.n]
+   if(!selecting){closeSheet();return view.showChat(c)}
+   if(selected.has(c.id))selected.delete(c.id)
+   else selected.set(c.id,c)
+   selection()
+  },
+  more:actions,export:()=>exportFile(view),import:()=>file.click()
  })
  file.onchange=async()=>{
   const selected=file.files[0];file.value=''
@@ -108,27 +180,28 @@ export async function historyPanel(view,archive=false,query=''){
  }
  await draw()
 }
-function chatActions(view,c,back){
- const el=panel('Действия с чатом',`<p class="small muted">Создан ${date(c.created)}<br>Последнее сообщение · ${c.last?date(c.last):'ещё нет'}</p>
+function chatActions(view,c,back,selected){
+ const el=panel('Действия с чатом',`<p class="small muted aiContext">Создан ${date(c.created)}<br>Последнее сообщение · ${c.last?date(c.last):'ещё нет'}</p>
  <label>Название<input maxlength="150" value="${esc(db.titleOf(c))}"></label>
  ${textButton('rename','Переименовать','edit')}
  ${textButton('pin',c.pinned?'Открепить':'Закрепить','star')}
  ${textButton('archive',c.archived?'Из архива':'В архив','archive')}
+ ${textButton('select','Выбрать','check')}
  ${textButton('export','Экспорт чата','download')}
  ${textButton('delete','Удалить чат','trash','danger')}
  ${textButton('back','К истории','back')}`)
  const update=async changes=>{
   Object.assign(c,changes)
   await db.saveChat(c)
-  if(view.chat?.id===c.id)view.chat=c
+  if(view.chat?.id===c.id)Object.assign(view.chat,c)
   await back()
  }
  bind(el,{
-  back,rename:()=>{const title=el.querySelector('input').value.trim();return title?update({title}):toast('Введите название')},
+  back,select:()=>{selected.set(c.id,c);return back()},rename:()=>{const title=el.querySelector('input').value.trim();return title?update({title}):toast('Введите название')},
   pin:()=>update({pinned:!c.pinned}),archive:()=>update({archived:!c.archived}),
   export:()=>exportFile(view,c),delete:async()=>{
-   if(!await confirmBox('Удалить чат «'+db.titleOf(c)+'» вместе с черновиком?', 'Удалить'))return
-   await db.deleteChat(c)
+   if(!await confirmBox('Удалить чат «'+db.titleOf(c)+'» вместе с черновиком и вложениями?', 'Удалить'))return
+   await db.removeChats(view.key,[c])
    if(view.chat?.id===c.id)await view.showChat(db.newChat(view.key,view.prefs))
    await back()
   }
@@ -142,7 +215,7 @@ export function settings(view){
  ${textButton('access',active(access.status)?'Обновить подписку':'Подключить доступ','shield')}
  ${view.hasSession?textButton('logout','Выйти из обоих ассистентов','back'):''}
  <h3>Конфиденциальность</h3>
- <p class="muted small">Сообщение и недавнюю переписку обрабатывает сторонний поставщик triklz27.ru. Ниже можно выбрать дополнительные данные.</p>
+ <p class="muted small">Сообщение и недавнюю переписку обрабатывает сторонний поставщик triklz27.ru. Текст файлов и сжатые фото передаются с вашего подтверждения. Вложения хранятся на устройстве.</p>
  ${toggle('training','Использовать данные тренировок',prefs.training)}
  <p class="muted small">При отправке сообщения поставщик triklz27.ru получит выборку из текущей программы, до трёх тренировок с весами, подходами и отдыхом, динамику объёма, последний рекорд и два последних замера тела. Фото, профиль и заметки исключены.</p>
  ${toggle('enabled','Использовать память',prefs.enabled)}
