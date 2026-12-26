@@ -132,3 +132,41 @@
 @media(hover:hover){.aiHeader button:hover,.aiActions button:hover,.aiStart button:hover{color:white;background-color:#ffffff0b;border-radius:18px}}
 #aiSpace[aria-busy] .aiActions button:not([data-action=copy]){visibility:hidden}
 #aiSpace .aiReply .katex math{font-size:1.12em}
+
+/* Attachments and history only */
+.aiComposer [data-action=attach]{color:var(--accent);background:#ffffff0b}
+.aiComposer [data-action=attach] svg{stroke-width:1.8}
+.aiComposer textarea{min-width:0;flex:1}
+.aiFileMenu,#sheet:has(.aiContext){
+ background:linear-gradient(140deg,#ffffff14,transparent 44% 72%,#ffffff09),#0b0c10cc;
+ box-shadow:inset 0 1px 3px #ffffff38,inset 0 -2px 6px #ffffff12,0 16px 54px #0009;
+ -webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)
+}
+.aiFileMenu{position:absolute;z-index:5;left:var(--edge);bottom:calc(100% - 2px);padding:9px;
+ width:min(268px,90%);border-radius:26px;max-height:calc(100dvh - 152px);overflow:auto;
+ transform-origin:22px bottom;animation:aiMenu calc(.25s * var(--motion)) cubic-bezier(.19,.89,.24,1.22)}
+@keyframes aiMenu{from{transform:translateY(6px) scale(.93);opacity:0}}
+.aiFileMenu button{display:flex;width:100%;gap:13px;align-items:center;padding:11px 12px;border-radius:17px;font-size:.94rem}
+.aiFileMenu button:active,.aiFileMenu button:focus-visible{background:#fff1}
+.aiFileMenu svg,.aiChip svg{color:var(--accent)}
+.aiFileMenu small{display:block;color:#b8bac2;font-size:.76rem;padding:8px 12px;line-height:1.4}
+.aiFiles{display:flex;align-items:center;overflow-x:auto;gap:7px;overscroll-behavior-x:contain;scrollbar-width:thin}
+.aiFiles:not(:empty){padding:2px 0 9px}
+.aiUser .aiFiles{flex-wrap:wrap;justify-content:flex-end}
+.aiChip{display:flex;align-items:center;flex:none;max-width:100%;padding:4px 6px;border-radius:18px}
+.aiInspect{display:flex;align-items:center;gap:9px;text-align:left;font-size:.82rem;min-width:0;padding:0 6px}
+.aiInspect img{width:42px;height:42px;border-radius:12px;object-fit:cover}
+.aiInspect span,.aiResults strong,.aiResults small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.aiInspect span{max-width:min(36vw,190px)}
+.aiInspect small{display:block;color:var(--muted);margin-top:4px}
+.aiDrop{width:36px;flex:none}
+.aiFileNote:not(:empty){color:#e3c9b8;padding:0 4px 8px;line-height:1.35;font-size:.78rem}
+.aiPreview{background:black;width:100%;height:100dvh;max-height:100dvh;border-radius:0;padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.aiPreview[open]{display:flex;flex-direction:column;gap:12px}
+.aiPreview b{overflow-wrap:anywhere}
+.aiPreview img,.aiPreview pre{flex:1;min-height:0;width:100%;object-fit:contain}
+.aiPreview pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;user-select:text;-webkit-user-select:text;line-height:1.5}
+.aiResults h3{margin:18px 0 4px;color:var(--muted);font-size:.84rem;text-transform:capitalize}
+.aiResults input{pointer-events:none}
+.aiResults button[data-do=open]{width:0}
+@media(prefers-reduced-motion:reduce){.aiFileMenu{animation:none}}

@@ -76,7 +76,9 @@ async function inspect(bearer,signal){
   readStatus(signal,bearer),
   request('models',bearer,signal).then(json)
  ])
- return {status,models:active(status)?catalog(data.data):new Map()}
+ const models=active(status)?catalog(data.data):new Map()
+ const vision=new Set(data.data.filter(m=>m?.vision===true&&models.has(m.id)).map(m=>m.id))
+ return {status,models,vision}
 }
 export async function checkAccess(signal,bearer){
  const value=bearer??await token()
@@ -88,14 +90,21 @@ export function validateSelection({status,models},key,model,effort){
  if(!modelFor(key,model)||!models.has(model))throw new ApiError(404,'Модель недоступна. Выберите другую.')
  if(effort&&!models.get(model).includes(effort))throw new ApiError(400,'Уровень мышления недоступен. Измените выбор.')
 }
-export async function generate({key,model,effort,messages,signal,append,onAccess}){
+export async function generate({key,model,effort,messages,images=[],signal,append,onAccess}){
  const bearer=await token()
  if(!bearer)throw new ApiError(401)
  const access=await inspect(bearer,signal)
  onAccess(access)
  validateSelection(access,key,model,effort)
- const body=JSON.stringify({model,messages,stream:true,max_tokens:2048,...(effort?{reasoning_effort:effort}:{})})
- if(messages.length>100||bytes(body)>24000)throw new ApiError(413)
+ const payload={model,messages,stream:true,max_tokens:2048,...(effort?{reasoning_effort:effort}:{})}
+ if(messages.length>100||bytes(JSON.stringify(payload))>24000)throw new ApiError(413)
+ if(images.length){
+  if(!access.vision.has(model))throw new ApiError(400,'Сервер не подтвердил поддержку фото. Изображения не отправлены.')
+  if(images.length>4||images.some(p=>p.image_url.url.length>1048576+23))throw new ApiError(413)
+  const last=messages.at(-1)
+  payload.messages=[...messages.slice(0,-1),{role:'user',content:[{type:'text',text:last.content},...images]}]
+ }
+ const body=JSON.stringify(payload)
  await readReply(await request('chat/completions',bearer,signal,body),model,append)
 }
 export const bytes=text=>new TextEncoder().encode(text).length

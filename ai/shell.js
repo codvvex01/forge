@@ -12,7 +12,10 @@ export function layout(name){
   <div class="aiFooter">
    ${action('bottom','down','К последнему сообщению','circle aiJump')}
    <div class="aiConnection small" role="status"></div>
-   <div class="aiComposer glass"><textarea rows="1" disabled aria-label="Сообщение" placeholder="Написать ${name}…"></textarea>
+   <div class="aiProcessing between small" role="status" hidden><span>Обработка…</span><button class="aiLink">Отменить</button></div>
+   <div class="aiDraftFiles aiFiles"></div><div class="aiFileNote small" role="status"></div>
+   <div class="aiFileMenu glass" hidden></div>
+   <div class="aiComposer glass">${action('attach','plus','Добавить вложение','circle')}<textarea rows="1" disabled aria-label="Сообщение" placeholder="Написать ${name}…"></textarea>
    ${action('send','up','Отправить','circle')}${action('stop','stop','Остановить генерацию','circle')}</div>
   </div>`
 }
@@ -36,7 +39,7 @@ export async function openAssistant(key){
    ${action('settings','settings','Настройки')}
   </header>
   <div class="aiBody">${layout(assistants[key])}</div></div>`
- for(const b of d.querySelectorAll('.aiHeader button:not([data-action=back]),[data-action=send]'))b.disabled=true
+ for(const b of d.querySelectorAll('.aiHeader button:not([data-action=back]),[data-action=send],[data-action=attach]'))b.disabled=true
  d.querySelector('.aiJump').hidden=true
  d.querySelector('[data-action=stop]').hidden=true
  const close=()=>{d.close();d.remove()}
