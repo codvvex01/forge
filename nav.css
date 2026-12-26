@@ -1,6 +1,14 @@
 #nav {
   --n-pad: 4px;
-  --n-accent: var(--accent);
+  --n-accent: var(--ui-activeLabel,var(--accent));
+  --dock: var(--ui-dock,#000);
+  --transmission: var(--p-dock,.9);
+  --density: calc(100% - var(--transmission)*(74% - 34%*var(--opacity,.6)));
+  --shine: var(--p-shine,.85);
+  --gleam: var(--p-gleam,#fff);
+  --rim: var(--p-rim,#ffffff55);
+  --contact: #0003;
+  overflow: hidden;
   position: fixed;
   inset: auto auto calc(var(--keyboard,0px) + env(safe-area-inset-bottom,0px) + 12px) 0;
   right:0;
@@ -18,25 +26,54 @@
   color: #e1e1e4;
   box-shadow: 0 7px 21px #0005, 0 1px 3px #0004;
 }
-#nav :is(.nav-shell,.nav-captions,.nav-rail,.nav-lens,canvas),#nav .nav-shell::after,#nav .nav-lens::after {
+html[data-light] #nav {--contact:#0005}
+#nav :is(.nav-shell,.nav-rail,.nav-lens,canvas),#nav .nav-shell::after,#nav .nav-lens::after {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
 }
+/* Continuous diffuser. No cut-out under the lens, even during overshoot.
+   Keep the page blur independent of the moving optical filter. */
 #nav .nav-shell {
-  background:linear-gradient(165deg,#fff1,transparent 11% 89%,#ffffff09),
-    rgb(0 0 0 / calc(.018 + var(--opacity,.6)*.14));
-  -webkit-backdrop-filter:blur(.5px);
-  backdrop-filter:var(--map,blur(.5px));
-  box-shadow:inset 0 1px 3px #ffffff0a,inset 0 -1px 2px #ffffff0d;
+  overflow:hidden;
+}
+/* Overscan the sample on every side. A blur ending at the pill boundary
+   can mix the unfiltered page back into the last few pixels. */
+#nav .nav-shell::before {
+  content:"";
+  position:absolute;
+  inset:-36px;
+  background:var(--dock);
+  /* Near the screen edge a blur kernel can run out of source pixels. */
+  background:linear-gradient(transparent calc(100% - 62px),var(--dock) calc(100% - 31px)),
+    color-mix(in srgb,var(--dock) var(--density),transparent);
+  -webkit-backdrop-filter:blur(12px) saturate(145%);
+  backdrop-filter:blur(12px) saturate(145%);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #nav .nav-shell::before {background:var(--dock)}
+}
+/* Stationary reflections above the diffuser are also refracted. */
+#nav .nav-rail::before {
+  content:"";
+  position:absolute;
+  inset:calc(-1 * var(--n-pad));
+  border-radius:inherit;
+  pointer-events:none;
+  background:
+    linear-gradient(117deg,transparent 11%,#ffffff16 19%,transparent 19.4% 62%,#ffffff10 72%,transparent 72.4%),
+    linear-gradient(104deg,transparent 34%,#ffffff0d 38%,transparent 38.3% 82%,#ffffff0c 90%,transparent 90.5%),
+    linear-gradient(174deg,#fff2,transparent 30% 74%,#ffffff0a);
+  box-shadow:inset 0 1px 3px #ffffff18,inset 0 -1px 2px #0002;
+  opacity:var(--shine);
 }
 #nav :is(.nav-shell,.nav-lens)::after {
   content: '';
   padding: 1px;
   background: linear-gradient(163deg,
-    #ffffff24, #ffffff86 9%, #ffffff42 18%, #d2e1ff16 42%, #ffffff0f 60%,
-    #ffffff40 86%, #f8fbff14);
+    var(--rim), var(--gleam) 9%, #ffffff42 18%, #ffffff16 42%, #ffffff0f 60%,
+    var(--rim) 86%, #ffffff14);
   -webkit-mask: linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
@@ -46,34 +83,28 @@
   display: grid;
   grid-template-columns: repeat(5,minmax(0,1fr));
 }
-/* Filter a thin band under captions only. The transparent center and
-   the curved outer rim continue sampling the scrolling page directly. */
-#nav .nav-captions{
-  inset:50% calc(var(--n-pad) + 1px) var(--n-pad);
-  border-radius:0 0 32px 32px;
-  --band:linear-gradient(transparent,#000 38% 72%,transparent);
-  -webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px);
-  -webkit-mask-image:var(--band);mask-image:var(--band)
-}
+/* The filter travels with the transformed lens. Its source is the fully
+   composited shell. Buttons paint later and are never in the sample. */
 #nav .nav-lens {
-  right: auto;
-  width: 20%;
-  background:linear-gradient(155deg,#ffffff10,transparent 19% 82%,#ffffff09);
-  box-shadow:inset 0 1px 2px #ffffff35,inset 0 -1px 3px #ffffff18,0 1px 3px #0002;
-  -webkit-backdrop-filter:contrast(1.02);
-  backdrop-filter:var(--map,contrast(1.02));
+  right:auto;
+  width:20%;
+  --tint:color-mix(in srgb,var(--ui-lens,transparent) 20%,transparent);
+  background:linear-gradient(90deg,var(--tint),transparent 5px calc(100% - 5px),var(--tint));
+  box-shadow:inset 0 1px 2px #ffffff70,inset 0 -1px 2px var(--contact),inset 0 0 0 1px var(--contact),
+    0 1px 4px var(--p-shadow,#0005),0 0 calc(20px * var(--p-halo,0)) var(--p-glow,transparent);
+  backdrop-filter:var(--map,none);
 }
 #nav .nav-lens::after {
-  background: linear-gradient(145deg,#fff1 5%,#fff 16%,#ceddff44 32%,#fff1 52%,#fff6 74%,#fff2);
-  opacity:calc(.35 + .5 * var(--glass,.9));
+  background:linear-gradient(144deg,var(--rim),var(--gleam) 14%,#fff 17%,#ffffff18 30%,#0002 50%,var(--rim) 66%,var(--gleam) 83%,#fff2);
+  opacity:var(--shine);
 }
-#nav .nav-lens[data-live]::after {opacity:.41}
-#nav .nav-lens[data-pressed]::after {opacity:.76}
+#nav .nav-lens[data-live]::after {opacity:calc(var(--shine)*.72)}
+#nav .nav-lens[data-pressed]::after {opacity:calc(var(--shine)*1.12)}
 #nav canvas {
   display:block;
   width:100%;
   height:100%;
-  opacity:var(--glass,.9);
+  opacity:calc(var(--glass,.9) * var(--p-shine,1));
 }
 #nav button {
   all:unset;
@@ -139,7 +170,7 @@
   background:radial-gradient(ellipse 75% 100%,#0009 32%,transparent 84%)
 }
 #nav button svg{background:radial-gradient(ellipse closest-side,#0009 58%,transparent);filter:drop-shadow(0 1px 1px #000) drop-shadow(0 0 2px #000d)}
-#nav .nav-shell::after{opacity:calc(.62 + .38 * var(--glass,.9))}
+#nav .nav-shell::after{opacity:calc(.76 * var(--shine))}
 /* A narrow fade below the floating bar keeps cut-off lines away from
    the device's home indicator. The clear face remains unobstructed. */
 body:has(#app)::after{

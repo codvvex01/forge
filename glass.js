@@ -1,4 +1,3 @@
-import {glassLight} from './themes.js'
 // The backdrop is composited by CSS. The shader traces the shell's analytic
 // lighting, never the DOM, so there is no recursive read or text ghosting.
 const vertex = `#version 300 es
@@ -10,7 +9,6 @@ void main(){
 const fragment = `#version 300 es
 precision highp float;
 uniform vec2 size;
-uniform vec4 reflection;
 uniform float center, press;
 out vec4 outPixel;
 float field(vec2 uv) {
@@ -30,7 +28,7 @@ void main() {
   if(mask == 0.) {outPixel=vec4(0.);return;}
 
   // Radial surface slope of the convex edge, tangent to the central pane.
-  float bend = 1.-clamp(inset/(radius*(.46+press*.035)),0.,1.);
+  float bend = 1.-clamp(inset/(radius*.20),0.,1.);
   vec3 normal = vec3(dv/max(.1,len)*bend,sqrt(max(0.,1.-bend*bend)));
   vec3 ray = refract(vec3(0.,0.,-1.),normal,1./1.48);
   vec2 uv = gl_FragCoord.xy/size;
@@ -43,9 +41,8 @@ void main() {
   float light = dot(normal.xy,normalize(vec2(-.97+center*.19,.82)));
   float glint = pow(abs(light),7.);
   vec3 tint = mix(vec3(.96,.98,1.),vec3(1.),glint);
-  tint = mix(tint,reflection.rgb,reflection.a*(.46-.21*glint));
-  float alpha = min(.94,.001+edge*(.17+.65*abs(light))+(fresnel-.04)*.24+glint*.58
-                        +bands.g*(.002+bend*bend*.23));
+  float alpha = min(.94,edge*(.18+.65*abs(light))+(fresnel-.04)*.25+glint*.66
+                        +bands.g*bend*(.23+press*.075));
   vec3 rgb = tint + (bands-bands.g)*.55;
   outPixel = vec4(clamp(rgb,0.,1.)*alpha,alpha)*mask;
 }`;
@@ -66,16 +63,6 @@ export function glass(lens, invalidate) {
     gl.attachShader(program,shader);
     gl.deleteShader(shader);
   }
-  let reflection
-  function reflect(color) {
-    if(!program||lost)return
-    gl.uniform4fv(reflection,color)
-    lastX=undefined
-  }
-  document.addEventListener('kgrv-glass-color',event=>{
-    reflect(event.detail)
-    invalidate()
-  })
   function setup() {
     program=gl.createProgram();
     compile(gl.VERTEX_SHADER,vertex);
@@ -87,8 +74,6 @@ export function glass(lens, invalidate) {
       return;
     }
     gl.useProgram(program);
-    reflection=gl.getUniformLocation(program,'reflection')
-    reflect(glassLight())
     size=gl.getUniformLocation(program,'size');
     center=gl.getUniformLocation(program,'center');
     press=gl.getUniformLocation(program,'press');

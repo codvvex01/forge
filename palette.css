@@ -88,50 +88,8 @@ html[data-light] .aiCode .hljs-comment{color:#555962}
 html[data-light] .aiCode :is(.hljs-title,.hljs-type){color:#732a90}
 html[data-light] #notice:is([data-kind=error],[data-kind=success]){color:white}
 
-/* Only the stationary layers blur the page. The clear lens samples
-   the page underneath through its own displacement map. */
-html[data-paint] #nav{
- --n-accent:var(--ui-activeLabel);
- --density:calc(100% - var(--p-dock,.76)*76%);
- --blur:calc(5px + var(--p-dock,.76)*4px);
- --edge-light:var(--p-gleam,var(--ui-highlight));
- --edge-rim:var(--p-rim,var(--ui-rim));
- color:var(--ui-nav)
-}
-html[data-light] #nav{--density:calc(100% - var(--p-dock,.55)*68%)}
-html[data-paint] #nav .nav-shell{
- background:linear-gradient(165deg,color-mix(in srgb,var(--edge-light) 14%,transparent),transparent 16% 85%,color-mix(in srgb,var(--edge-rim) 16%,transparent)),
-  color-mix(in srgb,var(--ui-dock) var(--density),transparent);
- -webkit-backdrop-filter:blur(var(--blur)) saturate(135%);
- backdrop-filter:blur(var(--blur)) saturate(135%) var(--map,contrast(1));
-}
-/* Some compositors accept backdrop-filter but skip the blur in software.
-   Without a displacement map, protect the central row and keep the rim clear. */
-html[data-paint] #nav .nav-shell:not([style*="--map"]){
- --transmission:var(--p-dock,.76);
- --density:calc(100% - var(--transmission)*12% - var(--transmission)*var(--transmission)*26%);
- -webkit-backdrop-filter:blur(var(--blur));
- backdrop-filter:blur(var(--blur));
- background-image:linear-gradient(to bottom,var(--edge-light),transparent 6% 92%,var(--edge-rim))
-}
-html[data-paint] #nav .nav-shell::after{
- background:linear-gradient(154deg,var(--edge-rim),var(--edge-light) 12%,transparent 42%,var(--edge-rim) 74%,var(--edge-light));
- opacity:var(--p-shine,calc(.62 + .38 * var(--glass,.9)))
-}
-html[data-paint] #nav .nav-lens{
- /* Even an opaque custom tint colours the bevel, never the clear face. */
- background:linear-gradient(155deg,color-mix(in srgb,var(--edge-light) 22%,transparent),transparent 16% 83%,color-mix(in srgb,var(--ui-lens) 18%,transparent)),
-  linear-gradient(90deg,color-mix(in srgb,var(--ui-lens) 22%,transparent),transparent 14% 86%,color-mix(in srgb,var(--ui-lens) 22%,transparent));
- box-shadow:inset 0 1px 2px var(--edge-rim),inset 0 -1px 3px var(--ui-glow),
-  0 1px 3px var(--p-shadow,#0002),0 0 calc(21px * var(--p-halo,.22)) var(--ui-glow)
-}
-html[data-paint] #nav .nav-lens::after{
- background:linear-gradient(145deg,var(--edge-rim),var(--edge-light) 14%,var(--p-gleam,#fff) 17%,transparent 33%,var(--edge-rim) 66%,var(--edge-light) 83%,var(--edge-rim));
- opacity:var(--p-shine,calc(.35 + .5 * var(--glass,.9)))
-}
-html[data-paint] #nav .nav-lens[data-live]::after{opacity:calc(var(--p-shine,.73)*.56)}
-html[data-paint] #nav .nav-lens[data-pressed]::after{opacity:calc(var(--p-shine,.73)*1.04)}
-html[data-paint] #nav canvas{opacity:calc(var(--glass,.9) * var(--p-shine,1))}
+/* The dock and lens share one optical stack across all palettes. */
+html[data-paint] #nav{color:var(--ui-nav)}
 html[data-paint] #nav button{text-shadow:none}
 html[data-paint] #nav button :is(span,svg){background:none;-webkit-text-stroke:0;text-shadow:none;filter:none}
 html[data-paint] #nav button:not([aria-current],[data-hover]) svg{color:var(--ui-navIcon)}
@@ -143,10 +101,6 @@ html[data-paint] #nav :is([aria-current],[data-hover]) svg{
  filter:drop-shadow(0 0 1px var(--ui-dock)) drop-shadow(0 0 2px var(--ui-dock))
 }
 html[data-paint] #nav button:focus-visible{outline-color:var(--ui-active)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- html[data-paint] #nav .nav-shell:not([style*="--map"]){--density:calc(100% - var(--p-dock,.55)*19%)}
-}
-
 /* Range tracks share one geometry. The photo comparison overlay is a
    transparent hit target with a separate visible handle. */
 html[data-paint] input[type=range]:not(.dj-overlay input){

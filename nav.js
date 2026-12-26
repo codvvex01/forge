@@ -33,13 +33,11 @@ function spring(body, goal, dt, frequency, damping) {
 
 export function initNav(element,onChange) {
   element.setAttribute('aria-label','Основная навигация');
-  element.innerHTML=`<div class="nav-shell"></div><div class="nav-captions"></div><div class="nav-rail">
+  element.innerHTML=`<div class="nav-shell"></div><div class="nav-rail">
     <div aria-hidden="true" class="nav-lens"><canvas></canvas></div>
     ${tabs.map(([title,path],i)=>`<button type="button" data-tab="${i}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg><span>${title}</span></button>`).join('')}
   </div>`;
   const rail=element.querySelector('.nav-rail');
-  const body=element.querySelector('.nav-shell');
-  const captions=element.querySelector('.nav-captions');
   const lens=rail.querySelector('.nav-lens');
   const buttons=[...rail.querySelectorAll('button')];
   const center={x:0,v:0}, elastic={x:0,v:0};
@@ -79,22 +77,6 @@ export function initNav(element,onChange) {
     const sx=1+wide+amount*elastic.x;
     const sy=1+amount*((drag?.held ? .06:drag ? .035:0)-elastic.x*.48);
     lens.style.transform=`translate3d(${100*x}%,0,0) scale(${sx},${sy})`;
-    // Exclude the exact transformed outline from the stationary filter.
-    // Reuse cached, unscaled sizes. No layout reads or new texture on drag.
-    if(shellWidth && lensWidth) {
-      const cx=shellWidth/2+(x-2)*lensWidth, cy=shellHeight/2;
-      const r=Math.min(lensWidth,lensHeight)/2;
-      const rx=r*sx, ry=r*sy, dx=(lensWidth-2*r)*sx, dy=(lensHeight-2*r)*sy;
-      const arc=`a${rx} ${ry} 0 0 1`;
-      const outline=`h${dx}`+
-        `${arc} ${rx} ${ry}v${dy}${arc} ${-rx} ${ry}h${-dx}`+
-        `${arc} ${-rx} ${-ry}v${-dy}${arc} ${rx} ${-ry}Z`;
-      const frame=`path(evenodd,"M0 0H${shellWidth}V${shellHeight}H0ZM`;
-      const h=ry+dy/2;
-      body.style.clipPath=`${frame}${cx-dx/2} ${cy-h}${outline}")`;
-      // The caption filter starts halfway down the rail, one pixel in.
-      captions.style.clipPath=`${frame}${(x+.5)*lensWidth-1-dx/2} ${-h}${outline}")`;
-    }
     optics?.render(x,!!drag,dt);
   }
   function select(index) {
@@ -195,29 +177,19 @@ export function initNav(element,onChange) {
     else schedule();
   });
   const root=document.documentElement;
-  let lensWidth=0,lensHeight=0,shellWidth=0,shellHeight=0;
-  const sizes=new ResizeObserver(entries=>{
-    for(const {target,contentRect:{width,height}} of entries){
-      if(target===body){shellWidth=width;shellHeight=height}
-      else{
-        lensWidth=width;lensHeight=height;
-        optics?.resize(quality,width,height);
-      }
-    }
-    schedule();
-  });
-  sizes.observe(body);
-  sizes.observe(lens);
+  let lensWidth=0,lensHeight=0;
+  new ResizeObserver(([entry])=>{
+    lensWidth=entry.contentRect.width;lensHeight=entry.contentRect.height;
+    optics?.resize(quality,lensWidth,lensHeight);schedule();
+  }).observe(lens);
   async function settings(){
     amount=motionQuery.matches ? 0 : Number(getComputedStyle(root).getPropertyValue('--motion').trim() || 1);
     quality=root.dataset.quality || 'auto';
     if(mapsAvailable && quality!=='low' && !removeMaps) {
-      const clearBody=installMap(body,'forge-nav-body',6,8);
-      const clearLens=installMap(lens,'forge-nav-lens',16,18,1.42);
+      const clearLens=installMap(lens,'forge-nav-lens',5.5,16,1.52);
       const timer=document.getElementById('mini')
       const clearTimer=timer&&installMap(timer,'forge-mini',6,7)
       removeMaps=()=>{
-        clearBody();
         clearLens();
         clearTimer?.();
       };

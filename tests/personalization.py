@@ -35,20 +35,32 @@ with sync_playwright() as pw:
     p.reload()
     p.wait_for_selector('#cal')
     assert not js("performance.getEntriesByType('resource').some(e=>e.name.includes('studio.'))")
-    p.wait_for_function("""()=>['.nav-shell','.nav-captions'].every(s=>
-      getComputedStyle(document.querySelector(s)).clipPath.startsWith('path(evenodd'))""")
+    # Navigation filters the entire page once. Only the lens transform moves.
+    p.wait_for_function("""()=>getComputedStyle(document.querySelector('.nav-lens'))
+      .backdropFilter.includes('forge-nav-lens')""")
     rail = p.locator('.nav-rail')
     box = rail.bounding_box()
     x, y = box['x'] + box['width']/10, box['y'] + box['height']/2
-    clips = "()=>['.nav-shell','.nav-captions'].map(s=>getComputedStyle(document.querySelector(s)).clipPath)"
-    initial = js(clips)
+    js("""()=>{
+      const shell=document.querySelector('.nav-shell'),lens=document.querySelector('.nav-lens')
+      const map=document.querySelector('#forge-nav-lens feImage')
+      const original=map.getAttribute('href')
+      const start=lens.getBoundingClientRect().left
+      window.checkOptics=()=>{
+        if(getComputedStyle(shell).clipPath!=='none' ||
+           !getComputedStyle(shell,'::before').backdropFilter.includes('blur(') ||
+           !getComputedStyle(lens).backdropFilter.includes('forge-nav-lens') ||
+           map.getAttribute('href')!==original) throw Error('Navigation optics changed')
+        return lens.getBoundingClientRect().left-start
+      }
+    }""")
     p.mouse.move(x, y)
     p.mouse.down()
     p.mouse.move(x + box['width']*.08, y, steps=24)
-    p.wait_for_function("original=>(" + clips + ")().every((path,i)=>path!==original[i])", arg=initial)
+    p.wait_for_function("checkOptics()>12")
     assert rail.bounding_box() == box
     p.mouse.up()
-    p.wait_for_function("original=>(" + clips + ")().every((path,i)=>path===original[i])", arg=initial)
+    p.wait_for_function("Math.abs(checkOptics())<.2")
     print('Tokens checked', js("""async()=>{
       const {fields,applyTheme,presets}=await import('./themes.js')
       const html=document.documentElement,nav=document.querySelector('#nav .nav-lens')
@@ -57,6 +69,7 @@ with sync_playwright() as pw:
         const n=typeof v==='number'?38:'#ff1234'
         applyTheme({colors:{[k]:n},sections:{}})
         if(css.getPropertyValue('--p-'+k).trim()!==(n===38?'0.38':n))throw Error(k)
+        checkOptics()
         if(k==='lens'){
           const style=getComputedStyle(nav)
           if(style.getPropertyValue('--ui-lens').trim()!==n||style.backgroundColor!=='rgba(0, 0, 0, 0)')
