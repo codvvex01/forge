@@ -243,3 +243,27 @@ export const forgetToken=value=>transaction(['prefs'],'readwrite',s=>{
  const req=s.get(sessionKey)
  req.onsuccess=()=>{if(req.result===value)s.delete(sessionKey)}
 })
+
+// These markers belong to a locally generated reply. Import never restores them.
+export async function proposalStatus(chat,index,command,status){
+ await queue
+ let value
+ await transaction(['chats','messages'],status?'readwrite':'readonly',(chats,messages,t)=>{
+  const req=chats.get(chat.id)
+  req.onsuccess=()=>{
+   if(req.result?.key!==chat.key){t.abort();return}
+   const lookup=messages.get([chat.id,index])
+   lookup.onsuccess=()=>{
+    const row=lookup.result
+    if(row?.role!=='assistant'||row.interrupted||row.proposal?.id!==command){t.abort();return}
+    value=row.proposal.status||'pending'
+    if(status){
+     if(value!=='pending'&&!(value==='applied'&&status==='undone')){t.abort();return}
+     row.proposal.status=status
+     messages.put(row,[chat.id,index])
+    }
+   }
+  }
+ })
+ return value
+}

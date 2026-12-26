@@ -3,7 +3,7 @@ import {plan,week,weekday,add,calendar,begin,upcoming,program,doneAt} from './ca
 import {exerciseCount,setCount} from './editor.js'
 import {volume,latestRecord,fmt} from './stats.js'
 import {timer,stopwatch,plates} from './tools.js'
-import {openAssistant} from './ai/shell.js?v=kgrv-ai-4'
+import {openAssistant} from './ai/shell.js?v=kgrv-ai-5'
 const logo=`<svg width="35" height="31" viewBox="0 0 42 36" aria-hidden="true"><path fill="currentColor" d="M1 33 12 3h9L10 33zM19 17 31 3h11L27 19l6 14H22l-5-12z"/></svg>`
 const headerDate=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'})
 export function home(host){

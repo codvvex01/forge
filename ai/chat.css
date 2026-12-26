@@ -170,3 +170,24 @@
 .aiResults input{pointer-events:none}
 .aiResults button[data-do=open]{width:0}
 @media(prefers-reduced-motion:reduce){.aiFileMenu{animation:none}}
+
+.aiReply .aiPlan{
+ border-radius:25px;padding:18px;background:var(--surface),linear-gradient(145deg,rgba(var(--tint),.085),transparent 55%);
+ box-shadow:inset 0 1px 3px #ffffff19,inset 0 -2px 6px #ffffff09;
+ line-height:1.45;overflow-wrap:anywhere;user-select:text
+}
+.aiPlan .eyebrow{display:block;color:var(--accent)}
+.aiPlan h3{letter-spacing:-.03em;font-size:1.17rem}
+.aiPlan .aiPlanCount{font-weight:600;letter-spacing:-.02em}
+.aiPlan .aiPlanWarning{color:#ffb695}
+.aiPlan .aiLink{margin:4px 0 0}
+.aiPlan .aiPlanDetails{max-height:min(46dvh,480px);overflow:auto;overscroll-behavior:contain}
+.aiDayDiff{padding:14px 0;border-top:1px solid var(--line);font-size:.91rem}
+.aiExerciseDiff{margin-top:11px}
+.aiExerciseDiff b{font-weight:550}
+.aiExerciseDiff small{display:block;color:#b9bac1;font-size:.81rem;margin-top:3px}
+.aiExerciseDiff small:last-child{color:#eee}
+.aiPlanButtons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.aiPlanButtons .btn{flex:auto;margin:0;padding:10px 13px}
+.aiPlanButtons .primary{background:var(--accent)}
+.aiPlan p:empty{display:none}
