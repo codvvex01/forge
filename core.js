@@ -58,8 +58,22 @@ const read=key=>result(db.transaction('data').objectStore('data').get(key))
 export async function media(key){const v=await result(db.transaction('media').objectStore('media').get(key));return v?.buffer?new Blob([v.buffer],{type:v.type}):v}
 export const snapshot=()=>read('previous')
 export const save=(important=false)=>saveMedia({},important)
-export function saveMedia({put=[],del=[],wipe=false},important=false){
- const value=structuredClone(state)
+// Program proposals use the same serialized writer and revision guard as the editor.
+// Their undo record is program-only: restoring it cannot roll back workouts or media.
+const planKey='ai:lastProgram'
+let committing
+export const programRevision=()=>revision
+export const lastProgramChange=()=>read(planKey)
+export function commitProgram(expected,patch,receipt){
+ if(committing||revision!==expected)throw Error('conflict')
+ const pending=saveMedia({plan:{expected,patch,receipt}})
+ committing=pending
+ return pending.finally(()=>{committing=null})
+}
+export function saveMedia({put=[],del=[],wipe=false,plan},important=false){
+ // A timer may save while a proposal is being committed. Snapshot it afterwards.
+ if(committing)return committing.catch(()=>{}).then(()=>saveMedia({put,del,wipe},important))
+ const value=plan?null:structuredClone(state)
  const job=queue.then(async()=>{
   const filesToWrite=await Promise.all(put.map(async ([key,file])=>[key,{type:file.type,buffer:await file.arrayBuffer()}]))
   return new Promise((resolve,reject)=>{
@@ -67,10 +81,17 @@ export function saveMedia({put=[],del=[],wipe=false},important=false){
   const req=data.get('current');let conflict=false
   req.onsuccess=()=>{
    const old=req.result
-   if((old?.rev||0)!==revision){conflict=true;t.abort();return}
+   if((old?.rev||0)!==revision||plan&&revision!==plan.expected){conflict=true;t.abort();return}
+   if(plan){
+    const {programs,activeId,moves}=plan.patch
+    data.put(plan.receipt,planKey)
+    data.put({rev:revision+1,value:{...old.value,programs,activeId,moves}},'current')
+    return
+   }
    if(wipe){
     files.clear()
     data.delete('previous')
+    data.delete(planKey)
    }else if(important&&old){
     // Retain media of current and previous snapshots only. Explicit photo
     // deletion still removes both sizes immediately in this transaction.
@@ -83,7 +104,7 @@ export function saveMedia({put=[],del=[],wipe=false},important=false){
    for(const k of del)files.delete(k)
    for(const [k,b] of filesToWrite)files.put(b,k)
   }
-  t.oncomplete=()=>{revision++;resolve()}
+  t.oncomplete=()=>{revision++;if(plan)Object.assign(state,plan.patch);resolve()}
   t.onabort=()=>reject(conflict?Error('Данные изменились в другой вкладке. Перезагрузите страницу.'):t.error||Error('Не удалось сохранить'))
  })}).catch(e=>{
   toast(e.name==='QuotaExceededError'?'Нет места. Изменения не сохранены. Освободите память и повторите.':e.message.startsWith('Данные')?e.message:'Ошибка сохранения. Сделайте резервную копию.')

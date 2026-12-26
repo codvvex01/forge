@@ -88,7 +88,8 @@ def mock(route):
     assert len(req.post_data_buffer) <= 24000
     if mode in (413, 429, 503):
         return route.fulfill(status=mode, json={'error': 'mock'}, headers=headers)
-    chunks = [json.dumps({'choices': [{'delta': {'content': t}}]}) for t in (reply[:5], reply[5:])]
+    response = reply[reply.index('```kgrv'):] if req.post_data_json['messages'][-1]['content']=='Создай новую программу' else reply
+    chunks = [json.dumps({'choices': [{'delta': {'content': t}}]}) for t in (response[:5], response[5:])]
     body = ''.join('data: '+chunk+'\r\n\r\n' for chunk in chunks+['[DONE]'])
     return route.fulfill(body=body, content_type='text/event-stream', headers=headers)
 
@@ -163,7 +164,7 @@ def exercise(page):
     click('[data-value=high]')
     fill('.aiComposer textarea', 'Мой план')
     click('[data-action=send]')
-    page.wait_for_selector('[data-preview]')
+    page.wait_for_selector('.aiReply table')
     check_size(page)
     post = sent[-1]
     assert post['model'] == 'claude-sonnet-5' and post['reasoning_effort'] == 'high'
@@ -173,13 +174,21 @@ def exercise(page):
         assert loc('.aiText '+selector).count(), selector
     if os.getenv('CAPTURE'):
         page.screenshot(path=os.environ['CAPTURE'])
+    expect(loc('[data-apply]')).to_have_count(0)
+    click('.aiHeader [data-action=settings]')
+    click('[name=changes]')
+    click('[data-do=save]')
+    click('#confirm [value=ok]')
+    fill('.aiComposer textarea','Создай новую программу')
+    click('[data-action=send]')
     click('[data-preview]')
-    click('.aiPlanDetails .primary')
+    expect(loc('.aiPlanDetails')).to_contain_text('Планка')
+    click('[data-apply]')
     click('#confirm [value=cancel]')
     assert original == page.evaluate("async()=>JSON.stringify((await import('./core.js')).state)")
-    click('.aiPlanDetails .primary')
+    click('[data-apply]')
     click('#confirm [value=ok]')
-    page.wait_for_selector('#sheet', state='hidden')
+    page.wait_for_selector('[data-undo]')
     assert original == page.evaluate("""async()=>{
       const v=structuredClone((await import('./core.js')).state)
       if(v.programs.pop().name!=='Новая')throw Error()
@@ -191,12 +200,13 @@ def exercise(page):
     expect(loc('.aiPanel')).to_contain_text('Конфиденциальность')
     expect(loc('.aiPanel')).to_contain_text('triklz27.ru')
     click('[name=training]')
+    click('[name=measurements]')
     click('[name=enabled]')
     fill('[name=goals]', 'Тест цели')
     click('[data-do=save]')
     click('#confirm [value=ok]')
     mode = 429
-    fill('.aiComposer textarea', 'Сравни')
+    fill('.aiComposer textarea', 'Сравни мою программу и замеры')
     click('[data-action=send]')
     expect(loc('.aiFailure')).to_contain_text('Лимит')
     assert 'Сила и объём' in str(sent[-1]) and 'Тест цели' in str(sent[-1])
@@ -206,8 +216,8 @@ def exercise(page):
     expect(loc('.aiFailure')).to_contain_text('временно')
     mode = 'ok'
     click('[data-action=retry]')
-    expect(loc('.aiReply [data-preview]')).to_have_count(2)
-    expect(loc('.aiUser')).to_have_count(2)
+    expect(loc('.aiReply table')).to_have_count(2)
+    expect(loc('.aiUser')).to_have_count(3)
     fill('.aiComposer textarea', 'черновик')
     click('[data-action=history]')
     fill('[aria-label=Поиск]', 'сравни')
@@ -261,12 +271,12 @@ def exercise(page):
     expect(loc('.aiFailure')).to_contain_text('остановлена')
     fill('.aiComposer textarea', 'Вопрос')
     click('[data-action=send]')
-    page.wait_for_selector('[data-preview]')
+    page.wait_for_selector('.aiReply table')
     assert 'reasoning_effort' not in sent[-1] and 'Тест цели' not in str(sent[-1])
     assert len(sent[-1]['messages']) == 2
     loc('[data-action=again]').last.click()
     click('#confirm [value=ok]')
-    page.wait_for_selector('[data-preview]')
+    page.wait_for_selector('.aiReply table')
     expect(loc('.aiUser').last).to_contain_text('Вопрос')
     loc('[data-action=edit]').last.click()
     click('#confirm [value=ok]')
@@ -284,7 +294,7 @@ def exercise(page):
     click('[data-ai=claude]')
     expect(loc('.aiComposer textarea')).to_have_value('черновик')
     expect(loc('.aiConnection')).to_contain_text('Нет интернета')
-    page.wait_for_selector('[data-preview]')
+    page.wait_for_selector('.aiReply table')
     assert loc('[data-action=send]').is_disabled()
     fill('.aiComposer textarea', 'без сети')
     click('[data-action=back]')
@@ -315,7 +325,7 @@ def exercise(page):
     expect(loc('.aiPrivacy')).to_have_count(0)
     assert before == len(sent)
     click('[data-action=send]')
-    expect(loc('.aiReply [data-preview]')).to_have_count(3)
+    expect(loc('.aiReply table')).to_have_count(3)
     assert 'Сила и объём' not in str(sent[-1]) and 'Тест цели' not in str(sent[-1])
     click('[data-action=back]')
     assert not page.evaluate("""async()=> (await Promise.all((await caches.keys()).map(async k=>

@@ -1,4 +1,4 @@
-const VERSION='kgrv-ai-4'
+const VERSION='kgrv-ai-5'
 const FILES=[
   "ai/api.js",
   "ai/attachments.js",
@@ -16,6 +16,8 @@ const FILES=[
   "ai/store.js",
   "ai/vendor/text.js",
   "ai/workout.js",
+  "ai/commands.js",
+  "ai/proposal.js",
 
   "OFL.txt",
   "alert.wav",

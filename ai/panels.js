@@ -1,8 +1,8 @@
-import {sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js'
+import {lastProgramChange,sheet,closeSheet,confirmBox,icon,esc,download,today,toast} from '../core.js'
 import {assistants,models,modelFor,levels} from './models.js'
-import {active} from './api.js?v=kgrv-ai-4'
-import {sharedData} from './workout.js?v=kgrv-ai-4'
-import * as db from './store.js?v=kgrv-ai-4'
+import {active} from './api.js?v=kgrv-ai-5'
+import {sharedData,permissions,changed} from './workout.js?v=kgrv-ai-5'
+import * as db from './store.js?v=kgrv-ai-5'
 
 export const date=time=>new Date(time).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})
 export function subscription(status){
@@ -216,8 +216,11 @@ export function settings(view){
  ${view.hasSession?textButton('logout','Выйти из обоих ассистентов','back'):''}
  <h3>Конфиденциальность</h3>
  <p class="muted small">Сообщение и недавнюю переписку обрабатывает сторонний поставщик triklz27.ru. Текст файлов и сжатые фото передаются с вашего подтверждения. Вложения хранятся на устройстве.</p>
- ${toggle('training','Использовать данные тренировок',prefs.training)}
- <p class="muted small">При отправке сообщения поставщик triklz27.ru получит выборку из текущей программы, до трёх тренировок с весами, подходами и отдыхом, динамику объёма, последний рекорд и два последних замера тела. Фото, профиль и заметки исключены.</p>
+ <h3>Тренировки</h3>
+ <p class="muted small">Разрешения действуют только для ${assistants[key]}. По теме запроса triklz27.ru получит выборку из разрешённых разделов. Программы включают сохранённые планы, рабочие веса и настройки тренировок. Фото, заметки и профиль исключены.</p>
+ ${Object.entries(permissions).map(([field,label])=>toggle(field,label,prefs[field])).join('')}
+ <p class="muted small">Для редактирования включите программы и предложения. Изменения сохраняются только после вашего подтверждения. Новая программа с нуля не требует доступа к существующим.</p>
+ <button class="aiLink" data-do="undoPlan" hidden>Отменить последнее изменение программы</button>
  ${toggle('enabled','Использовать память',prefs.enabled)}
  <p class="muted small">Заполняйте вручную. При включении эти записи также передаются с каждым запросом. Фрагменты прошлых ответов могут содержать эти данные. Для чистого контекста начните новый чат.</p>
  ${Object.entries(db.memoryFields).map(([field,label])=>`<label>${label}<textarea rows="2" maxlength="700" name="${field}">${esc(prefs.memory[field])}</textarea></label>`).join('')}
@@ -226,13 +229,14 @@ export function settings(view){
  ${textButton('clear','Очистить память','trash')}
  ${textButton('wipe','Удалить данные '+assistants[key],'trash','danger')}`)
  const input=name=>el.querySelector('[name="'+name+'"]')
- const read=()=>({...prefs,training:input('training').checked,enabled:input('enabled').checked,
+ const read=()=>({library:input('training').checked,enabled:input('enabled').checked,
+  ...Object.fromEntries(Object.keys(permissions).map(k=>[k,input(k).checked])),
   memory:Object.fromEntries(Object.keys(db.memoryFields).map(k=>[k,input(k).value.trim()]).filter(([,v])=>v))})
- const preview=()=>{if(el.querySelector('details').open)el.querySelector('pre').textContent=JSON.stringify(sharedData(read()),null,2)}
+ const preview=()=>{if(el.querySelector('details').open)el.querySelector('pre').textContent=JSON.stringify(sharedData(read(),view.chat?.draft||undefined),null,2)}
  el.querySelector('details').ontoggle=preview
  el.oninput=preview
- const commit=async ({enabled,training,memory})=>{
-  await db.savePrefs(key,{enabled,training,memory})
+ const commit=async patch=>{
+  await db.savePrefs(key,patch)
   view.prefs=await db.preferences(key)
   view.sync();closeSheet()
  }
@@ -240,14 +244,21 @@ export function settings(view){
   save:async()=>{
    const next=read()
    const saved=await db.preferences(key)
-   if(['enabled','training','memory'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(prefs[k]))){
+   if(changed(saved,prefs)){
     view.prefs=saved;view.sync();settings(view)
     return toast('Настройки изменились в другой вкладке. Проверьте их ещё раз.')
    }
-   if((next.training&&!prefs.training||next.enabled&&!prefs.enabled)&&!await confirmBox('Разрешить передачу выбранных данных поставщику triklz27.ru при каждом сообщении в '+assistants[key]+'?', 'Разрешить'))return
+   const extra=Object.keys(permissions).filter(k=>next[k]&&!prefs[k]).map(k=>permissions[k])
+   if(next.library&&!prefs.library&&prefs.training)extra.push('Другие сохранённые программы')
+   if(next.enabled&&!prefs.enabled)extra.push('Память')
+   if(extra.length&&!await confirmBox('Разрешить '+assistants[key]+' — '+extra.join(', ')+'. Выбранные данные будут передаваться triklz27.ru по запросу.', 'Разрешить'))return
    await commit(next)
   },
-  clear:async()=>{if(await confirmBox('Удалить все записи памяти '+assistants[key]+'?', 'Очистить'))await commit({...await db.preferences(key),memory:{},enabled:false})},
+  undoPlan:async()=>{
+   const {undoLast}=await import('./proposal.js')
+   if(await undoLast(key))closeSheet()
+  },
+  clear:async()=>{if(await confirmBox('Удалить все записи памяти '+assistants[key]+'?', 'Очистить'))await commit({memory:{},enabled:false})},
   wipe:async()=>{
    if(!await confirmBox('Удалить все локальные чаты, черновики, память и настройки '+assistants[key]+'? Подписка и тренировки сохранятся.', 'Удалить'))return
    await db.clearAssistant(key);closeSheet();view.prefs=await db.preferences(key)
@@ -259,6 +270,10 @@ export function settings(view){
    closeSheet();await view.signOut()
   }
  })
+ const undoButton=el.querySelector('[data-do=undoPlan]')
+ lastProgramChange().then(last=>{
+  if(last?.key===key&&last.after&&!last.undone)undoButton.hidden=false
+ }).catch(()=>{})
  el.querySelector('[data-do=access]').disabled=!!view.checking
  return el
 }

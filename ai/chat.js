@@ -1,12 +1,12 @@
 import {icon,esc,toast,confirmBox} from '../core.js'
 import {assistants,mark,modelFor,models,levels} from './models.js'
-import * as db from './store.js?v=kgrv-ai-4'
-import * as api from './api.js?v=kgrv-ai-4'
-import {prompt} from './workout.js?v=kgrv-ai-4'
-import {action,layout} from './shell.js?v=kgrv-ai-4'
+import * as db from './store.js?v=kgrv-ai-5'
+import * as api from './api.js?v=kgrv-ai-5'
+import {workoutRequest,receiveProposal,changed} from './workout.js?v=kgrv-ai-5'
+import {action,layout} from './shell.js?v=kgrv-ai-5'
 import {pick,prepareMessage,attachHistory,showFiles,refreshFiles} from './attachments.js'
 import {copy} from './clipboard.js'
-import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-ai-4'
+import {settings,historyPanel,chooseModel,chooseEffort,subscription,modelList,disclaimer,localError} from './panels.js?v=kgrv-ai-5'
 
 const emptyAccess=()=>({status:null,models:new Map()})
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -442,7 +442,14 @@ class Workspace{
   const text=el.querySelector('.aiText')
   text.textContent=row.content
   if(user)attachHistory(this,el,row.files)
-  if(!user&&!row.interrupted)this.formatLater(text,row.content)
+  if(!user&&!row.interrupted){
+   if(row.proposal){
+    const chat=this.chat
+    import('./proposal.js').then(m=>m.mountProposal(text,row.proposal,chat,index)).then(()=>{
+     if(text.isConnected&&this.follow)this.bottom()
+    }).catch(()=>{text.textContent='Предложение недоступно. Запросите новое.'})
+   }else this.formatLater(text,row.content)
+  }
   return el
  }
  // Show plain text immediately. Format recent replies first and yield
@@ -451,7 +458,7 @@ class Workspace{
   this.pendingRender.push({node,content})
   if(this.renderFrame||this.loadingRenderer)return
   this.loadingRenderer=true
-  import('./render.js?v=kgrv-ai-4').then(({render})=>{
+  import('./render.js?v=kgrv-ai-5').then(({render})=>{
    this.loadingRenderer=false
    const batch=()=>{
     this.renderFrame=0
@@ -483,6 +490,8 @@ class Workspace{
   if(end<0)return
   const rows=await db.messages(chat,Math.max(0,end-16),end)
   const source=rows.pop()
+  // Copies retain conversational text, never an actionable capability.
+  for(const row of rows)delete row.proposal
   if(source?.role!=='user')return toast('Исходное сообщение не найдено')
   const edit=act==='edit'
   if(!await confirmBox('Создать новый чат с этим вопросом и последними сообщениями перед ним? Исходный чат сохранится.',edit?'Редактировать':'Создать и повторить'))return
@@ -509,7 +518,7 @@ class Workspace{
   if(!retry&&!content)return
   const task=this.begin(150000)
   const input=this.$('textarea'),box=this.$('.aiMessages')
-  let answer='',pending,frame,queued='',error='',sent=false
+  let answer='',pending,frame,queued='',error='',sent=false,scope,received
   const paint=()=>{
    frame=0
    if(!queued||!pending?.isConnected)return
@@ -519,7 +528,9 @@ class Workspace{
    if(this.follow)this.bottom()
   }
   const append=text=>{
-   answer+=text;queued+=text
+   answer+=text
+   if(scope?.requested)return
+   queued+=text
    if(!frame)frame=requestAnimationFrame(paint)
   }
   try{
@@ -531,11 +542,16 @@ class Workspace{
    const payload=await prepareMessage(this,question,task.signal)
    if(!payload||task.signal.aborted)return
    const saved=await db.preferences(this.key)
-   if(['enabled','training','memory'].some(k=>JSON.stringify(saved[k])!==JSON.stringify(this.prefs[k]))){
+   if(changed(saved,this.prefs)){
     this.prefs=saved
     return toast('Настройки передачи данных изменились. Проверьте их перед отправкой.')
    }
-   const messages=api.context(prompt(this.prefs),previous,payload.text)
+   const request=workoutRequest(saved,question,previous,payload.text)
+   scope=request.scope
+   // Exclude whole pairs after revocation, keeping the original pairing intact.
+   const safe=previous.map(row=>row.role==='assistant'&&(row.proposal||row.shared?.some(k=>!saved[k]))
+    ?{...row,interrupted:true}:row)
+   const messages=api.context(request.system,safe,payload.text)
    if(task.signal.aborted)return
    const now=question.time
    if(!retry){
@@ -556,7 +572,9 @@ class Workspace{
    pending.innerHTML=`<div class="aiByline">${mark(this.key)}${modelFor(this.key,model)[1]}</div><div class="aiText"></div><span role="status">Готовлю ответ…</span>`
    if(question.files?.length)pending.querySelector('[role=status]').textContent='Отправляю вложения…'
    box.append(pending);this.bottom()
+   if(scope.canEdit)pending.querySelector('[role=status]').textContent='Проверяю программу…'
    await api.generate({key:this.key,model,effort,messages,images:payload.images,signal:task.signal,append,onAccess:a=>this.setAccess(a)})
+   if(!task.signal.aborted)received=await receiveProposal(scope,answer,this.key)
   }catch(e){
    if(e.status===401||e.status===403){this.setAccess(emptyAccess());this.hasSession=!!await db.token()}
    if(e.name==='QuotaExceededError'||e.message==='conflict')localError(e)
@@ -566,11 +584,13 @@ class Workspace{
    input.readOnly=false
    pending?.remove()
    if(answer){
-    const row={role:'assistant',content:answer,time:Date.now(),model,interrupted:!!error}
+    const row={role:'assistant',content:received?.message||answer,time:Date.now(),model,interrupted:!!error}
+    if(received?.proposal&&!error&&!task.signal.aborted)row.proposal=received.proposal
+    if(scope?.shared?.length)row.shared=scope.shared
     const index=chat.count++
     chat.last=row.time
     try{await db.saveChat(chat,[[index,row]])}
-    catch(e){localError(e)}
+    catch(e){delete row.proposal;localError(e)}
     box.append(this.article(row,index))
    }
    if(error&&sent){
